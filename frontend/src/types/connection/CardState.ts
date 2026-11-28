@@ -1,0 +1,1 @@
+export type CardState = "pending" | "accepted" | "rejected" | "display";

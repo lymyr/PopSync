@@ -11,11 +11,3 @@ export interface Connection {
     sender: UserDetails;
     status: "pending" | "accepted"
 }
-
-export interface PendingConnection extends Connection {
-    status: "pending"
-}
-
-export interface AcceptedConnection extends Connection {
-    status: "accepted"
-}

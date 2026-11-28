@@ -1,6 +1,6 @@
 import type { User } from "../../features/auth/contexts/UserContext";
 import type { ProfileState } from "../../pages/profile/components/ProfileInfo";
-import type { AcceptedConnection, PendingConnection } from "./Connection";
+import type { CardState } from "./CardState";
 
 export type OriginProps = 
 {
@@ -12,8 +12,6 @@ export type OriginProps =
 {
     from: "connections";
     userId: number | string;
-    connections: PendingConnection[];
-    setConnections: React.Dispatch<React.SetStateAction<PendingConnection[]>>
-    setAcceptedConnections?: React.Dispatch<React.SetStateAction<AcceptedConnection[]>>
-    acceptedConnections?: AcceptedConnection[]
+    cardState: CardState;
+    setCardState: React.Dispatch<React.SetStateAction<CardState>>;
 }

@@ -5,31 +5,23 @@ import removeNullType from "../../../features/auth/utils/removeNullType";
 import { useContext, useState } from "react";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import type { AcceptedConnection, PendingConnection } from "../../../types/connection/Connection";
 import handleAcceptRequest from "../../../features/connections/handlers/handleAcceptRequest";
-
-interface Meta {
-    connections: PendingConnection[]
-    setConnections: React.Dispatch<React.SetStateAction<PendingConnection[]>>;
-    setAcceptedConnections: React.Dispatch<React.SetStateAction<AcceptedConnection[]>>;
-    acceptedConnections: AcceptedConnection[]
-} 
+import type { Connection } from "../../../types/connection/Connection";
+import type { CardState } from "../../../types/connection/CardState";
 
 interface Props {
-    userDetails: PendingConnection["sender"] | PendingConnection["receiver"]
-    meta?: Meta
+    userDetails: Connection["sender"] | Connection["receiver"]
+    status: Connection["status"]
+    date: Date
 }
 
-export default function ConnectionCard({
-    userDetails, 
-    meta
-}: Props) {
+export default function ConnectionCard({ userDetails, status, date }: Props) {
     const {setUser} = removeNullType(useContext(UserContext))
     const [buttonState, setButtonState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
-
+    const [cardState, setCardState] = useState<CardState>(status == "accepted" ? "display" : "pending")
     return (
             <div className={styles.container}>
                 <Link to={`/profile/${userDetails.id}`} className={styles.profileLink}/>
@@ -40,13 +32,13 @@ export default function ConnectionCard({
                 <div>
                     <div>
                         <p>{userDetails.username}</p>
-                        {
-                            meta !== undefined &&
-                                <p>Sept 99, 2359</p>
-                        }
+                        <p>
+                            {cardState == "display" && <span>Connection since</span>}
+                            {`${date.toDateString()}`}
+                        </p>
                     </div>
                     {
-                        meta !== undefined &&
+                        cardState == "pending" &&
                             <div className={styles.btnContainer}>
                                 <button
                                     onClick={() => handleRemoveConnection(
@@ -55,8 +47,8 @@ export default function ConnectionCard({
                                         {
                                             from: "connections",
                                             userId: userDetails.id,
-                                            connections: meta.connections,
-                                            setConnections: meta.setConnections
+                                            cardState,
+                                            setCardState
                                         }
                                     )}
                                     disabled={buttonState.loading}
@@ -71,10 +63,8 @@ export default function ConnectionCard({
                                         {
                                             from: "connections",
                                             userId: userDetails.id,
-                                            connections: meta.connections,
-                                            setConnections: meta.setConnections,
-                                            setAcceptedConnections: meta.setAcceptedConnections,
-                                            acceptedConnections: meta.acceptedConnections
+                                            cardState,
+                                            setCardState
                                         }
                                     )}
                                 >
@@ -82,6 +72,15 @@ export default function ConnectionCard({
                                 </button>
                             </div>
                     }
+                    {
+                        (cardState == "accepted" || cardState == "rejected") &&
+                            <div className={styles.btnContainer}>
+                                <button disabled={true}>
+                                    {cardState == "accepted" ? "Accepted" : "Rejected"}
+                                </button>
+                            </div>
+                    }
+                    { buttonState.error && <p className="error-text">{buttonState.error}</p> }
                 </div>
             </div>
     )

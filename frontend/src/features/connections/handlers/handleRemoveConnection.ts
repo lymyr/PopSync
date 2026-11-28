@@ -13,6 +13,8 @@ export default async function handleRemoveConnection(
             loading: true,
             error: null
         })
+        if (origin.from == "connections")
+            origin.setCardState("rejected")
         const res = await authFetch(
             origin.from == "profile" ?
                 `/v1/connections/${origin.profileState.data?.id}` :
@@ -20,6 +22,7 @@ export default async function handleRemoveConnection(
             setUser, 
             {method: "delete"}
         )
+
         if (res.ok && origin.from == "profile") {
             if (origin.profileState.data === null)
                 throw new Error("profileState data is null")
@@ -30,9 +33,6 @@ export default async function handleRemoveConnection(
                     connection: null
                 }
             })
-        }
-        else if (res.ok && origin.from == "connections") {
-            origin.setConnections(origin.connections.filter(u => u.sender.id != origin.userId))
         }
 
         if (res.ok) {
@@ -52,6 +52,8 @@ export default async function handleRemoveConnection(
         }
     }
     catch(e) {
+        if (origin.from == "connections")
+            origin.setCardState("pending")
         if (e instanceof Error)
             setButtonState({
                 loading: false,

@@ -48,6 +48,10 @@
     color: var(--font-color-dark);
 }
 
+.container > div p:nth-child(2) span {
+    display: block;
+}
+
 .btnContainer {
     display: flex;
     width: fit-content;

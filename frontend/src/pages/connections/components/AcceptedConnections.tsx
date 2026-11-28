@@ -2,25 +2,21 @@ import { useContext, useEffect, useState } from "react";
 import HeaderSection from "../../../components/HeaderSection";
 import SectionText from "../../../components/SectionText";
 import removeNullType from "../../../features/auth/utils/removeNullType";
-import type { AcceptedConnection } from "../../../types/connection/Connection";
 import ConnectionCard from "./ConnectionCard";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";
 import authFetch from "../../../features/auth/utils/authFetch";
+import type { Connection } from "../../../types/connection/Connection";
+import type { ResConnection } from "../../../types/connection/ResConnection";
 
-export default function AcceptedConnections({
-    connections,
-    setConnections
-}: { 
-    connections: AcceptedConnection[]
-    setConnections: React.Dispatch<React.SetStateAction<AcceptedConnection[]>>
-}) {
+export default function AcceptedConnections() {
     const {user, setUser} = removeNullType(useContext(UserContext))
     const [conState, setConState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
-
+    const [connections, setConnections] = useState<Connection[]>([])
+    
     useEffect(() => {
         const controller = new AbortController();
 
@@ -29,8 +25,14 @@ export default function AcceptedConnections({
                 setConState({error: null, loading: true})
                 const res = await authFetch("/v1/connections", setUser)
                 if (res.ok) {
-                    const json = await res.json() as {data: AcceptedConnection[]}
-                    setConnections([...connections, ...json.data])
+                    const json = await res.json() as {data: ResConnection[]}
+                    setConnections([...connections, ...json.data.map(c => {
+                        return {
+                            ...c,
+                            dateAdded: new Date(c.dateAdded),
+                            dateUpdated: new Date(c.dateUpdated)
+                        }
+                    })])
                 }
                 else
                     throw new Error("something went wrong")
@@ -59,21 +61,19 @@ export default function AcceptedConnections({
                 connections.length > 0 ?
                 <ul className="list-reset">
                     {
-                        connections
-                            .filter(c => c.status == "accepted")
-                            .map(c => {
-                            return (
-                                <li key={`${c.sender.id}-${c.receiver.id}`}>
-                                    <ConnectionCard 
-                                        userDetails={
-                                            c.sender.id != user?.id ?
-                                            c.sender :
-                                            c.receiver
-                                        }
-                                    />
-                                </li>
-                            )
-                        })
+                        connections.map(c => 
+                            <li key={`${c.sender.id}-${c.receiver.id}`}>
+                                <ConnectionCard 
+                                    userDetails={
+                                        c.sender.id != user?.id ?
+                                        c.sender :
+                                        c.receiver
+                                    }
+                                    status={c.status}
+                                    date={c.dateAdded}
+                                />
+                            </li>
+                        )
                     }
                 </ul> :
                 <SectionText text="You have no connections."/>
