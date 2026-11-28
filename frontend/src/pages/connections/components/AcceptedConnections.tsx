@@ -52,7 +52,7 @@ export default function AcceptedConnections() {
     }, [])
 
     return (
-        <HeaderSection title="Connections">
+        <>
             {
                 conState.error != null ? 
                 <SectionText text={conState.error} /> : 
@@ -78,6 +78,6 @@ export default function AcceptedConnections() {
                 </ul> :
                 <SectionText text="You have no connections."/>
             }
-        </HeaderSection>
+        </>
     )
 }

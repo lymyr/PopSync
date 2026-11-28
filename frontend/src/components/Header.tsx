@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import BrandLogo from "./BrandLogo";
 import styles from "./Header.module.css"
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import removeNullType from "../features/auth/utils/removeNullType";
 import UserContext from "../features/auth/contexts/UserContext";
 
@@ -29,6 +29,7 @@ export default function Header() {
         if (query.trim() != "")
             nav(`/search/${filter}?query=${query}`)
     }
+    const inputRef = useRef<HTMLInputElement>(null)
     
     return (
         <header className={styles.parent}>
@@ -37,7 +38,13 @@ export default function Header() {
                     <BrandLogo />
                     <form 
                         className={styles.search}
-                        onSubmit={(e) => e.preventDefault()}
+                        onSubmit={(e) => {
+                            e.preventDefault()
+                            clearTimeout(timeoutId)
+                            handleSearch()
+                            if (inputRef?.current)
+                                inputRef.current.blur()
+                        }}
                     >
                         <label htmlFor="searchFilter" className="hidden-visually">Filter Search</label>
                         <select 
@@ -59,6 +66,7 @@ export default function Header() {
                             <option value="users">Users</option>
                         </select>
                         <input type="search" placeholder="Search" 
+                            ref={inputRef}
                             onChange={(e) => {
                                 clearTimeout(timeoutId)
                                 setTimeoutId(setTimeout(() => {

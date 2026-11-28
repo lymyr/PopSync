@@ -2,7 +2,6 @@ import { useContext, useEffect, useState } from "react";
 import authFetch from "../../../features/auth/utils/authFetch";
 import removeNullType from "../../../features/auth/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
-import HeaderSection from "../../../components/HeaderSection";
 import SectionText from "../../../components/SectionText";
 import ConnectionCard from "./ConnectionCard";
 import type { Connection } from "../../../types/connection/Connection";
@@ -58,29 +57,28 @@ export default function ConnectionRequests() {
     }, [])
 
     return (
-        <HeaderSection title="Connection Requests">
-            {
-                conState.error ?
-                    <SectionText text={conState.error}/> :
-                conState.loading ?
-                    <SectionText text="Loading..." /> :
-                connections.length > 0 ?
-                <ul className="list-reset">
-                    {
-                        connections.map(c => 
-                            <li key={`${c.sender.id}-${c.receiver.id}`}>
-                                <ConnectionCard 
-                                    userDetails={c.sender}
-                                    status={c.status}
-                                    date={c.dateAdded}
-                                />
-                            </li>
-                        )
-                    }
-                </ul> :
-                <SectionText text="No connection request found."/>
-                
-            }
-        </HeaderSection>
+        <>
+        {
+            conState.error ?
+                <SectionText text={conState.error}/> :
+            conState.loading ?
+                <SectionText text="Loading..." /> :
+            connections.length > 0 ?
+            <ul className="list-reset">
+                {
+                    connections.map(c => 
+                        <li key={`${c.sender.id}-${c.receiver.id}`}>
+                            <ConnectionCard 
+                                userDetails={c.sender}
+                                status={c.status}
+                                date={c.dateAdded}
+                            />
+                        </li>
+                    )
+                }
+            </ul> :
+            <SectionText text="No connection request found."/>
+        }
+        </>
     )
 }

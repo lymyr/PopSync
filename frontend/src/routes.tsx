@@ -9,6 +9,8 @@ import WatchList from "./pages/watchlist/WatchList";
 import WatchGroup from "./pages/watchGroup/WatchGroup";
 import SearchResults from "./pages/search/SearchResults";
 import App from "./App";
+import PageContainer from "./components/layout/PageContainer";
+import FormContainer from "./components/layout/FormContainer";
 
 const routes: RouteObject[] = [
     {
@@ -16,43 +18,54 @@ const routes: RouteObject[] = [
         element: <App />,
         children: [
             {
-                path: "/",
-                element: <Timeline />,
+                element: <PageContainer />,
                 children: [
                     {
-                        path: "/posts/:postId",
-                        element: <PostDialog />
+                        element: <Timeline />,
+                        path: "/",
+                        children: [
+                            {
+                                path: "/posts/:postId",
+                                element: <PostDialog />
+                            }
+                        ]
+                    },
+                    {
+                        path: "/connections",
+                        element: <Connection />
+                    },
+                    {
+                        path: "/profile/:id",
+                        element: <Profile />
+                    },
+                    {
+                        path: "/watch-list",
+                        element: <WatchList />
+                    },
+                    {
+                        path: "/watch-group",
+                        element: <WatchGroup />
+                    },
+                    {
+                        path: "/search/:filter",
+                        element: <SearchResults />
                     }
                 ]
             },
             {
-                path: "/login",
-                element: <Login />
-            },
-            {
-                path: "/register",
-                element: <Register />
-            },
-            {
-                path: "/connections",
-                element: <Connection />
-            },
-            {
-                path: "/profile/:id",
-                element: <Profile />
-            },
-            {
-                path: "/watch-list",
-                element: <WatchList />
-            },
-            {
-                path: "/watch-group",
-                element: <WatchGroup />
-            },
-            {
-                path: "/search/:filter",
-                element: <SearchResults />
+                element: <FormContainer />,
+                children: [
+                    {
+                        path: "/login",
+                        element: <Login />
+                    },
+                    {
+                        path: "/register",
+                        element: <Register />
+                    }
+                ]
             }
+            
         ]
     }
 ]

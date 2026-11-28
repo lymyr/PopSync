@@ -1,6 +1,5 @@
 import { useLocation, useParams } from "react-router";
 import HeaderSection from "../../components/HeaderSection";
-import PageContainer from "../../components/PageContainer";
 import { useEffect, useState } from "react";
 import type { TmdbSearchResult } from "./components/TmdbResults";
 import TmdbResults from "./components/TmdbResults";
@@ -56,43 +55,41 @@ export default function SearchResults() {
     }, [loc.search, param.filter, typedFilter])
 
     return (
-        <PageContainer pageTitle="Search Page">
-            <HeaderSection title={`${headerText} Results`}>
-                {
-                    typedFilter != "users" ?
-                        <TmdbResults
-                            searchState={searchState}
-                            setSearchState={setSearchState}
-                            filter={typedFilter}
-                            searchQ={searchQ}
-                            setLoading={setLoading}
-                            setError={setError}
-                        />
-                        :
-                        <UserResults 
-                            searchState={searchState}
-                            setSearchState={setSearchState}
-                            searchQ={searchQ}
-                            setLoading={setLoading}
-                            setError={setError}
-                        />
-                }
-                {
-                    error ? 
-                        <SectionText text={error}/> :
-                    loading ? 
-                        <SectionText text={"Loading..."}/> :
-                    searchState.canFetch && 
-                        <button onClick={() => {
-                            if (typedFilter != "users")
-                                setSearchState({...searchState, page: searchState.page+1})
-                            else
-                                setSearchState({...searchState, lastUserId: searchState.results[searchState.results.length-1].id})
-                        }}>
-                            Load more results
-                        </button>
-                }
-            </HeaderSection>
-        </PageContainer>
+        <HeaderSection title={`${headerText} Results`}>
+            {
+                typedFilter != "users" ?
+                    <TmdbResults
+                        searchState={searchState}
+                        setSearchState={setSearchState}
+                        filter={typedFilter}
+                        searchQ={searchQ}
+                        setLoading={setLoading}
+                        setError={setError}
+                    />
+                    :
+                    <UserResults 
+                        searchState={searchState}
+                        setSearchState={setSearchState}
+                        searchQ={searchQ}
+                        setLoading={setLoading}
+                        setError={setError}
+                    />
+            }
+            {
+                error ? 
+                    <SectionText text={error}/> :
+                loading ? 
+                    <SectionText text={"Loading..."}/> :
+                searchState.canFetch && 
+                    <button onClick={() => {
+                        if (typedFilter != "users")
+                            setSearchState({...searchState, page: searchState.page+1})
+                        else
+                            setSearchState({...searchState, lastUserId: searchState.results[searchState.results.length-1].id})
+                    }}>
+                        Load more results
+                    </button>
+            }
+        </HeaderSection>
     )
 }

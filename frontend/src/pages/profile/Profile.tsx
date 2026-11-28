@@ -1,6 +1,5 @@
 import { useParams } from "react-router";
 import HeaderSection from "../../components/HeaderSection";
-import PageContainer from "../../components/PageContainer";
 import SectionText from "../../components/SectionText";
 import Posts from "../../components/posts/Posts";
 import AccountManagement from "./components/AccountManagement";
@@ -18,18 +17,15 @@ export default function Profile() {
     
 
     return (
-        <PageContainer pageTitle="User">
-            <HeaderSection title="Profile">
-                <ProfileInfo userId={userId}/>
-                { user?.id.toString() === userId && <AccountManagement /> }
-                
-                <section>
-                    <h3>Posts</h3>
-                    <Posts />
-                    <SectionText text="No posts yet..."/>
-                </section>
-            </HeaderSection>
-        </PageContainer>
-        
+        <HeaderSection title="Profile">
+            <ProfileInfo userId={userId}/>
+            { user?.id.toString() === userId && <AccountManagement /> }
+            
+            <section>
+                <h3>Posts</h3>
+                <Posts />
+                <SectionText text="No posts yet..."/>
+            </section>
+        </HeaderSection>
     )
 }

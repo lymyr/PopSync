@@ -1,15 +1,12 @@
-import BrandLogo from "../../../components/BrandLogo"
+import { Outlet } from "react-router"
+import BrandLogo from "../BrandLogo"
 import styles from "./FormContainer.module.css"
 
-type props = {
-    children: React.JSX.Element,
-}
-
-export default function FormContainer({children}: props) {
+export default function FormContainer() {
     return (
         <div className={styles.container}>
             <div>
-                {children}
+                <Outlet />
             </div>
             <div>
                 <BrandLogo />
