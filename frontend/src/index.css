@@ -64,6 +64,8 @@ h1, h2, h3, h4, h5, h6 {
   --secondary-color: rgb(45, 46, 46);
   --secondary-color-light: rgb(62, 62, 63);
   --error-color: rgb(201, 113, 113);
+  --delete-color: rgb(113, 48, 48);
+  --delete-color-light: rgb(129, 55, 55);
   
   --max-width: 1920px;
   --inline-space: 16px;
@@ -151,6 +153,14 @@ button:not(:disabled):hover {
 .actionBtn:not(:disabled):hover {
   background-color: var(--main-color-light);
 }
+
+.negativeActionBtn {
+  background-color: var(--delete-color);
+}
+.negativeActionBtn:not(:disabled):hover {
+  background-color: var(--delete-color-light);
+}
+
 
 /* todo: update to container in the future with icon for accessibility */
 .error-text {

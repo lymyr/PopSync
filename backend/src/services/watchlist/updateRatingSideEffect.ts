@@ -13,7 +13,7 @@ type args =
     }
 
 export default function updateRatingSideEffect(userId: number, newRating: number, args: args) {
-    if (args.type === "update" && args.review.rating === newRating)
+    if (args.type === "update" && args.review.rating.toFixed(4) === newRating.toFixed(4))
         return
     
     let movieId: number | null | undefined

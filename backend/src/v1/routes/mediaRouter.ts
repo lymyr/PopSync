@@ -14,13 +14,13 @@ mediaRouter.get("/",
     searchResults
 )
 
-mediaRouter.get("/movies",
+mediaRouter.get("/movies/:id",
     MediaValidation.id,
     throwerHelper,
     getMovieDetails
 )
 
-mediaRouter.get("/series",
+mediaRouter.get("/series/:id",
     MediaValidation.id,
     throwerHelper,
     getSeriesDetails

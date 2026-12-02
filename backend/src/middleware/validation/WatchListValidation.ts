@@ -1,4 +1,4 @@
-import { body, query } from "express-validator";
+import { body, param, query } from "express-validator";
 import Validation from "./Validation.ts";
 import { prisma } from "../../lib/prisma.ts";
 import type { Request } from "express";
@@ -14,9 +14,15 @@ export default class WatchListValidation extends Validation {
     static id = () => body("id").exists().withMessage("missing id in payload")
         .isInt().withMessage("id should be an integer").toInt()
 
+    static movieId = () => param("movieId").exists().withMessage("missing movieId in path")
+        .isInt().withMessage("id should be an integer").toInt()
+
+    static seriesId = () => param("seriesId").exists().withMessage("missing seriesId in path")
+        .isInt().withMessage("id should be an integer").toInt()
+
     static rating = body("rating").exists({values: "undefined"}).withMessage("missing rating in payload")
         .if(val => val !== null)
-        .isInt({min: 0, max: 10}).withMessage("rating must be an integer between 0 and 10").toInt()
+        .isFloat({min: 0, max: 10}).withMessage("rating must be a number between 0 and 10").toFloat()
 
     static movieIdPayload = this.id().bail()
         .custom(async (id, {req}) => {
@@ -75,10 +81,9 @@ export default class WatchListValidation extends Validation {
         }
     })
 
-    private static payload = [this.isOwner, this.rating, this.statusPayload]
+    static payload = [this.isOwner, this.rating, this.statusPayload]
     static moviePayload = [...this.payload, this.movieIdPayload]
     static seriesPayload = [...this.payload, this.seriesIdPayload]
-    static updatePayload = [...this.payload, this.id()]
 
     private static lastMovieId = query("lastMovieId").if(id => id !== undefined).isInt().withMessage("expected int").toInt()
         .custom(async (id, meta) => {

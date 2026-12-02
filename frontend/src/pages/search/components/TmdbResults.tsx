@@ -3,9 +3,9 @@ import { useContext, useEffect } from "react";
 import authFetch from "../../../features/auth/utils/authFetch";
 import removeNullType from "../../../features/auth/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
-import type { SearchState } from "../pages/SearchResults";
 import styles from "./TmdbResults.module.css"
 import { Link } from "react-router";
+import type { SearchState } from "../SearchResults";
 
 interface CommonTmdb {
     id: number;
@@ -114,7 +114,7 @@ export default function TmdbResults({
                     if (r.type == "movie")
                         return (
                             <li key={r.id} className={styles.mediaItem}>
-                                <Link to={`/movies/${r.id}`}>
+                                <Link to={`/media/movies/${r.id}`}>
                                     <img 
                                         src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
                                         alt="movie poster"
@@ -126,7 +126,7 @@ export default function TmdbResults({
                     else if (r.type == "series")
                         return (
                             <li key={r.id} className={styles.mediaItem}>
-                                <Link to={`/series/${r.id}`}>
+                                <Link to={`/media/series/${r.id}`}>
                                     <img 
                                         src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined} 
                                         alt="series poster"

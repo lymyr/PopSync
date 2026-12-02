@@ -1,0 +1,85 @@
+import { useContext, useEffect, useState } from "react";
+import Dialog from "../Dialog";
+import styles from "./DeleteWatchlistConfirmationDialog.module.css"
+import removeNullType from "../../features/auth/utils/removeNullType";
+import UserContext from "../../features/auth/contexts/UserContext";
+import type { LoadingErrorState } from "../../types/LoadingErrorState";
+import handleRemoveWatchlist from "../../features/watchlist/handlers/handleRemoveWatchlist";
+import type { TypedWlMovie, TypedWlSeries } from "../../types/watchlist/Watchlist";
+
+interface Props {
+    ref: React.RefObject<HTMLDialogElement | null>
+    parentRef?: React.RefObject<HTMLDialogElement | null>
+    media: {
+        type: "series" | "movie";
+        id: number;
+    }
+    setWatchlist: React.Dispatch<React.SetStateAction<TypedWlMovie | TypedWlSeries | null>>
+}
+
+export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef, setWatchlist}: Props) {
+    const [isChecked, setIsChecked] = useState(false)
+    const [buttonState, setButtonState] = useState<LoadingErrorState>({
+        loading: false,
+        error: null
+    })
+    const {user, setUser} = removeNullType(useContext(UserContext));
+
+    useEffect(() => {
+        function setCheckedToFalse() { setIsChecked(false); }
+        const modal = ref.current;
+        modal?.addEventListener("close", setCheckedToFalse)
+        return () => modal?.removeEventListener("close", setCheckedToFalse)
+    }, [ref])
+
+    return (
+        <Dialog headerText="Delete Watchlist" ref={ref}>
+            <div className={styles.container}>
+                <div>
+                    <input 
+                        type="checkbox" 
+                        id="confirm-delete-watchlist"
+                        checked={isChecked}
+                        onChange={() => setIsChecked(!isChecked)}
+                    />
+                    <label htmlFor="confirm-delete-watchlist">
+                        Are you sure you want to delete this media from your watchlist?
+                        This action will remove all your data related to this media.
+                    </label>
+                </div>
+                {
+                    buttonState.error && <p>{buttonState.error}</p>
+                }
+                <div>
+                    <button 
+                        type="button"
+                        onClick={() => ref.current?.close()}
+                    >
+                        Cancel
+                    </button>
+                    <button 
+                        className="negativeActionBtn" 
+                        type="button"
+                        disabled={!isChecked || buttonState.loading}
+                        onClick={async () => {
+                            if (user === null)
+                                throw new Error("not logged in")
+                            setButtonState({loading: true, error: null})
+                            const error = await handleRemoveWatchlist(media.type, media.id, user, setUser)
+                            if (error)
+                                setButtonState({loading: false, error: error})
+                            else {
+                                setButtonState({loading: false, error: null})
+                                setWatchlist(null)
+                                ref.current?.close()
+                                parentRef?.current?.close()
+                            }
+                        }}
+                    >
+                        Yes
+                    </button>
+                </div>
+            </div>
+        </Dialog>
+    )
+}

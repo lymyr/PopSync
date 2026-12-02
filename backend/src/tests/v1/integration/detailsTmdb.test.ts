@@ -7,6 +7,7 @@ import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 
 let user: TestUser;
 beforeAll(async () => {
+    // NOTE: invalid id inputs are not checked due to mocks
     vi.spyOn(Object.getPrototypeOf(tmdb.movies), "details").mockResolvedValue(TmdbMockPayloads.movieDetails)
     vi.spyOn(Object.getPrototypeOf(tmdb.tvShows), "details").mockResolvedValue(TmdbMockPayloads.seriesDetails)
     user = (await testUserGen(1))[0] as TestUser
@@ -28,20 +29,38 @@ afterEach(async () => {
 
 type mediaType = "movies" | "series"
 async function getDetails(type: mediaType, id?: string | number) {
-    const params = new URLSearchParams()
-    if (id !== undefined)
-        params.append("id", id.toString())
-    return user.agent.get(`/v1/media/${type}?${params.toString()}`)
+    return user.agent.get(`/v1/media/${type}/${id}`)
 }
 
+// todo: add tests for missing dates, overview, poster path, and backdrop path
 describe("movies", () => {
     test("returns movie details", async () => {
         const res = await getDetails("movies", TmdbMockPayloads.movieDetails.id)
+        expect(res.status).toBe(200)
         expect(res.body.data.title).not.toBeUndefined()
+    })
+
+    test("returns watchlist property", async () => {
+        await getDetails("movies", TmdbMockPayloads.movieDetails.id)
+        const wl = await prisma.watchListMovie.create({
+            data: {
+                userId: user.details.id,
+                movieId: TmdbMockPayloads.movieDetails.id,
+                rating: 7,
+                hasWatched: true
+            }
+        })
+        const res = await getDetails("movies", TmdbMockPayloads.movieDetails.id)
+        await prisma.watchListMovie.deleteMany()
+        expect(res.status).toBe(200)
+        expect(res.body.data.watchlist.movieId).toEqual(wl.movieId)
+        expect(res.body.data.watchlist.rating).toBeCloseTo(Number(wl.rating), 4)
+        expect(res.body.data.watchlist.hasWatched).toEqual(wl.hasWatched)
     })
 
     test("saves to db when checking a movie out", async () => {
         const res = await getDetails("movies", TmdbMockPayloads.movieDetails.id)
+        expect(res.status).toBe(200)
         const movie = await prisma.movie.findFirst({ where: {id: res.body.data.id } })
         expect(movie?.id).toBe(res.body.data.id)
         expect(movie?.title).toBe(res.body.data.title)
@@ -66,11 +85,31 @@ describe("movies", () => {
 describe("series", () => {
     test("returns series details", async () => {
         const res = await getDetails("series", TmdbMockPayloads.seriesDetails.id)
+        expect(res.status).toBe(200)
         expect(res.body.data.name).not.toBeUndefined()
+    })
+
+    test("returns watchlist property", async () => {
+        await getDetails("series", TmdbMockPayloads.seriesDetails.id)
+        const wl = await prisma.watchListSeries.create({
+            data: {
+                userId: user.details.id,
+                seriesId: TmdbMockPayloads.seriesDetails.id,
+                rating: 7,
+                hasWatched: true
+            }
+        })
+        const res = await getDetails("series", TmdbMockPayloads.seriesDetails.id)
+        await prisma.watchListSeries.deleteMany()
+        expect(res.status).toBe(200)
+        expect(res.body.data.watchlist.seriesId).toEqual(wl.seriesId)
+        expect(res.body.data.watchlist.rating).toBeCloseTo(Number(wl.rating), 4)
+        expect(res.body.data.watchlist.hasWatched).toEqual(wl.hasWatched)
     })
 
     test("saves to db when checking a series out", async () => {
         const res = await getDetails("series", TmdbMockPayloads.seriesDetails.id)
+        expect(res.status).toBe(200)
         const series = await prisma.series.findFirst({ where: {id: res.body.data.id } })
         expect(series?.id).toBe(res.body.data.id)
         expect(series?.name).toBe(res.body.data.name)

@@ -18,16 +18,19 @@ watchlistRouter.post("/movies",
     addToMovieWatchList
 )
 
-watchlistRouter.put("/movies",
-    WatchListValidation.updatePayload,
+watchlistRouter.put("/movies/:movieId",
+    [
+        ...WatchListValidation.payload,
+        WatchListValidation.movieId()
+    ],
     throwerHelper,
     updateMovieWatchList
 )
 
-watchlistRouter.delete("/movies",
+watchlistRouter.delete("/movies/:movieId",
     [
         WatchListValidation.isOwner,
-        WatchListValidation.id()
+        WatchListValidation.movieId()
     ],
     throwerHelper,
     deleteMovieWatchList
@@ -39,16 +42,19 @@ watchlistRouter.post("/series",
     addToSeriesWatchList
 )
 
-watchlistRouter.put("/series",
-    WatchListValidation.updatePayload,
+watchlistRouter.put("/series/:seriesId",
+    [
+        ...WatchListValidation.payload,
+        WatchListValidation.seriesId()
+    ],
     throwerHelper,
     updateSeriesWatchList
 )
 
-watchlistRouter.delete("/series",
+watchlistRouter.delete("/series/:seriesId",
     [
         WatchListValidation.isOwner,
-        WatchListValidation.id()
+        WatchListValidation.seriesId()
     ],
     throwerHelper,
     deleteSeriesWatchList

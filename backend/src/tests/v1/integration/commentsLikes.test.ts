@@ -19,25 +19,19 @@ beforeAll(async () => {
 
     const movieId = TmdbMockPayloads.movieDetails.id
 
-    const reviewPayload = {
+    await poster.agent.get(`/v1/media/movies/${movieId}`)
+    await prisma.watchListMovie.create({data: {
+        userId: poster.details.id,
         movieId,
-        seriesId: null,
+        rating: 9,
+        hasWatched: true
+    }})
+    review = await prisma.review.create({data: {
+        authorId: poster.details.id,
+        movieId,
         content: "great",
-        rating:"9",
-        isPublic: true
-    }
-
-    const watchlistPayload = {
-        id: reviewPayload.movieId,
-        hasWatched: true,
-        rating: reviewPayload.rating
-    }
-
-    await poster.agent.get(`/v1/media/movies?id=${movieId}`)
-    await poster.agent.post(`/v1/users/${poster.details.id}/watchlist/movies`).send(watchlistPayload)
-    const res = await poster.agent.post(`/v1/reviews`).send(reviewPayload)
-
-    review = res.body.data
+        rating: 9
+    }})
 
     await poster.agent.post(`/v1/connections/${users[0]?.details.id}`)
         .then(() => users[0]?.agent.put(`/v1/connections/${poster.details.id}`))
@@ -293,7 +287,7 @@ describe("comments", () => {
         let seriesReview: {body: { data: Review }};
 
         beforeAll(async () => {
-            await poster.agent.get(`/v1/media/series?id=${TmdbMockPayloads.seriesDetails.id}`)
+            await poster.agent.get(`/v1/media/series/${TmdbMockPayloads.seriesDetails.id}`)
             await poster.agent.post(`/v1/users/${poster.details.id}/watchlist/series`).send({
                 id: TmdbMockPayloads.seriesDetails.id,
                 hasWatched: true,

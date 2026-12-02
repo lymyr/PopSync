@@ -11,6 +11,7 @@ import SearchResults from "./pages/search/SearchResults";
 import App from "./App";
 import PageContainer from "./components/layout/PageContainer";
 import FormContainer from "./components/layout/FormContainer";
+import TmdbDetails from "./pages/tmdbDetails/TmdbPage";
 
 const routes: RouteObject[] = [
     {
@@ -49,6 +50,10 @@ const routes: RouteObject[] = [
                     {
                         path: "/search/:filter",
                         element: <SearchResults />
+                    },
+                    {
+                        path: "/media/:type/:id",
+                        element: <TmdbDetails />
                     }
                 ]
             },

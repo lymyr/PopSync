@@ -14,8 +14,8 @@ beforeAll(async () => {
     vi.spyOn(Object.getPrototypeOf(tmdb.tvShows), "details").mockResolvedValue(TmdbMockPayloads.seriesDetails)
 
     await Promise.all([
-        user.agent.get(`/v1/media/movies?id=${TmdbMockPayloads.movieDetails.id}`),
-        user.agent.get(`/v1/media/series?id=${TmdbMockPayloads.seriesDetails.id}`)
+        user.agent.get(`/v1/media/movies/${TmdbMockPayloads.movieDetails.id}`),
+        user.agent.get(`/v1/media/series/${TmdbMockPayloads.seriesDetails.id}`)
     ])
 })
 
@@ -39,12 +39,14 @@ function payload(movieId: any, seriesId: any, content: any, rating: any, isPubli
 }
 
 describe("series", () => {
+    let initialWatchlistRating = 9.8652
     beforeAll(async () => {
-        await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`).send({
-            id: TmdbMockPayloads.seriesDetails.id,
+        await prisma.watchListSeries.create({data: {
+            userId: user.details.id,
+            seriesId: TmdbMockPayloads.seriesDetails.id,
             hasWatched: false,
-            rating: "10"
-        })
+            rating: initialWatchlistRating
+        }})
     })
 
     afterAll(async () => {
@@ -52,6 +54,13 @@ describe("series", () => {
     })
 
     afterEach(async () => {
+        await prisma.watchListSeries.update({
+            where: {userId_seriesId: {
+                userId: user.details.id,
+                seriesId: TmdbMockPayloads.seriesDetails.id
+            }},
+            data: {rating: initialWatchlistRating}
+        })
         await prisma.review.deleteMany();
     })
 
@@ -61,9 +70,8 @@ describe("series", () => {
                 null,
                 `${TmdbMockPayloads.seriesDetails.id}`,
                 "amazing series",
-                "10"
+                "9.9953"
             ))
-        
         const watchlist = await prisma.watchListSeries.findUnique({
             where: {
                 userId_seriesId: {
@@ -72,38 +80,36 @@ describe("series", () => {
                 }
             }
         })
-
-        expect(watchlist?.rating).toBe(10)
+        expect(watchlist?.rating).toBeCloseTo(9.9953, 4)
         expect(res.status).toBe(201)
         expect(res.body.data.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
     })
 
     test("update series review with sideEffect", async () => {
-        const createRes = await user.agent.post("/v1/reviews")
-            .send(payload(
-                null,
-                `${TmdbMockPayloads.seriesDetails.id}`,
-                "meh series",
-                "3"
-            ))
+        const review = await prisma.review.create({data: {
+            seriesId: TmdbMockPayloads.seriesDetails.id,
+            authorId: user.details.id,
+            content: "meh series",
+            rating: initialWatchlistRating
+        }})
 
-        const updateRes = await user.agent.put(`/v1/reviews/${createRes.body.data.id}`)
+        const updateRes = await user.agent.put(`/v1/reviews/${review.id}`)
             .send(payload(
                 undefined, undefined,
-                "it's goated nvm",
-                "9"
+                "almost perfect",
+                "9.9999"
             ))
 
         const watchlist = await prisma.watchListSeries.findUnique({
             where: {
                 userId_seriesId: {
                     userId: user.details.id,
-                    seriesId: createRes.body.data.seriesId
+                    seriesId: TmdbMockPayloads.seriesDetails.id
                 }
             }
         })
 
-        expect(watchlist?.rating).toBe(9)
+        expect(watchlist?.rating).toBeCloseTo(9.9999, 4)
         expect(updateRes.status).toBe(200)
         expect(updateRes.body.data.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
     })
@@ -157,12 +163,14 @@ describe("series", () => {
 })
 
 describe("movies", () => {
+    let initialWatchlistRating = 0.5545;
     beforeAll(async () => {
-        await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`).send({
-            id: TmdbMockPayloads.movieDetails.id,
-            hasWatched: true,
-            rating: "0"
-        })
+        await prisma.watchListMovie.create({data: {
+            movieId: TmdbMockPayloads.movieDetails.id,
+            userId: user.details.id,
+            rating: initialWatchlistRating,
+            hasWatched: true
+        }})
     })
 
     afterAll(async () => {
@@ -170,6 +178,13 @@ describe("movies", () => {
     })
 
     afterEach(async () => {
+        await prisma.watchListMovie.update({
+            where: {userId_movieId: {
+                userId: user.details.id,
+                movieId: TmdbMockPayloads.movieDetails.id
+            }},
+            data: {rating: initialWatchlistRating}
+        })
         await prisma.review.deleteMany();
     })
 
@@ -179,7 +194,7 @@ describe("movies", () => {
                 `${TmdbMockPayloads.movieDetails.id}`,
                 null,
                 "horrid movie",
-                "0"
+                "0.67671111"
             ))
 
         const watchlist = await prisma.watchListMovie.findUnique({
@@ -191,38 +206,37 @@ describe("movies", () => {
             }
         })
 
-        expect(watchlist?.rating).toBe(0)
+        expect(watchlist?.rating).toBeCloseTo(0.6767, 4)
         expect(res.status).toBe(201)
         expect(res.body.data.movieId).toBe(TmdbMockPayloads.movieDetails.id)
     })
 
     test("update review with watchlist side effect", async () => {
-        const createRes = await user.agent.post("/v1/reviews")
-            .send(payload(
-                `${TmdbMockPayloads.movieDetails.id}`,
-                null,
-                "horrid movie",
-                "0"
-            ))
+        const review = await prisma.review.create({data: {
+            movieId: TmdbMockPayloads.movieDetails.id,
+            authorId: user.details.id,
+            content: "horrid movie",
+            rating: initialWatchlistRating
+        }})
 
-        const updateRes = await user.agent.put(`/v1/reviews/${createRes.body.data.id}`)
+        const updateRes = await user.agent.put(`/v1/reviews/${review.id}`)
             .send(payload(
                 undefined, undefined,
                 "nvm it's goated get rekt",
-                "10"
+                "8.6767"
             ))
         const watchlist = await prisma.watchListMovie.findUnique({
             where: {
                 userId_movieId: {
                     userId: user.details.id,
-                    movieId: createRes.body.data.movieId
+                    movieId: TmdbMockPayloads.movieDetails.id
                 }
             }
         })
 
         expect(updateRes.status).toBe(200)
-        expect(updateRes.body.data.rating).toBe(10)
-        expect(watchlist?.rating).toBe(10)
+        expect(updateRes.body.data.rating).toBeCloseTo(8.6767, 4)
+        expect(watchlist?.rating).toBeCloseTo(8.6767, 4)
     })
 
     describe("fails", () => {

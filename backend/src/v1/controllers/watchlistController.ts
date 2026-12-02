@@ -25,13 +25,13 @@ export async function addToMovieWatchList(req: Request<{}, {}, BodyPayload>, res
     res.sendStatus(201)
 }
 
-export async function updateMovieWatchList(req: Request<{}, {}, BodyPayload>, res: Response) {
+export async function updateMovieWatchList(req: Request<{movieId: number}, {}, Omit<BodyPayload, "id">>, res: Response) {
     const userId = req.user?.id as number
     await prisma.watchListMovie.update({
         where: {
             userId_movieId: {
                 userId,
-                movieId: req.body.id
+                movieId: req.params.movieId
             }
         },
         data: {
@@ -43,14 +43,14 @@ export async function updateMovieWatchList(req: Request<{}, {}, BodyPayload>, re
     res.sendStatus(200)
 }
 
-export async function deleteMovieWatchList(req: Request<{}, {}, Omit<Omit<BodyPayload, "hasWatched">, "rating">>, res: Response) {
+export async function deleteMovieWatchList(req: Request<{movieId: number}, {}, {}>, res: Response) {
     const userId = req.user?.id as number
 
     await prisma.watchListMovie.delete({
         where: {
             userId_movieId: {
                 userId,
-                movieId: req.body.id
+                movieId: req.params.movieId
             }
         }
     })
@@ -70,14 +70,14 @@ export async function addToSeriesWatchList(req: Request<{}, {}, BodyPayload>, re
 }
 
 
-export async function updateSeriesWatchList(req: Request<{}, {}, BodyPayload>, res: Response) {
+export async function updateSeriesWatchList(req: Request<{seriesId: number}, {}, Omit<BodyPayload, "id">>, res: Response) {
     const userId = req.user?.id as number
     
     await prisma.watchListSeries.update({
         where: {
             userId_seriesId: {
                 userId,
-                seriesId: req.body.id
+                seriesId: req.params.seriesId
             }
         },
         data: {
@@ -89,13 +89,13 @@ export async function updateSeriesWatchList(req: Request<{}, {}, BodyPayload>, r
     res.sendStatus(200)
 }
 
-export async function deleteSeriesWatchList(req: Request<{}, {}, Omit<Omit<BodyPayload, "hasWatched">, "rating">>, res: Response) {
+export async function deleteSeriesWatchList(req: Request<{seriesId: number}, {}, {}>, res: Response) {
     const userId = req.user?.id as number
     await prisma.watchListSeries.delete({
         where: {
             userId_seriesId: {
                 userId,
-                seriesId: req.body.id
+                seriesId: req.params.seriesId
             }
         }
     })

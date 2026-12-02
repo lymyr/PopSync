@@ -1,0 +1,24 @@
+.container {
+    padding: var(--inline-space);
+    padding-top: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.container div:has(> input) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.container div:has(> button) {
+    display: flex;
+    gap: 8px;
+    justify-content: right;
+}
+
+.container button {
+    padding: 4px 16px;
+}

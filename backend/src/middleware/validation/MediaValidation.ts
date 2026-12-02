@@ -1,4 +1,4 @@
-import { query } from "express-validator";
+import { param, query } from "express-validator";
 import Validation from "./Validation.ts";
 
 export interface SearchQuery {
@@ -18,5 +18,5 @@ export default class MediaValidation extends Validation {
 
     static search = [this.query, this.type, this.page]
 
-    static id = query("id").exists().withMessage("missing 'id' key").isInt().withMessage("id should be an integer").toInt()
+    static id = param("id").exists().withMessage("missing 'id' key").isInt().withMessage("id should be an integer").toInt()
 }

@@ -1,0 +1,62 @@
+.container {
+    --poster-size: 300px;
+    --backdrop-size: 280px;
+}
+
+.container div:has(> .backdrop) {
+    height: var(--backdrop-size);
+    background-color: var(--main-color-dark);
+
+    opacity: 0.3;
+    z-index: 1;
+}
+
+.poster,
+.backdrop {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+}
+
+.backdrop { border-radius: var(--radius); }
+.poster { box-shadow: 2px 2px 12px var(--bg-color); }
+
+.container div:has(> .poster) {
+    height: var(--poster-size);
+    width: calc(var(--poster-size) * 0.667);
+    background-color: var(--main-color-dark);
+}
+
+.contentContainer {
+    position: relative;
+    padding-inline: var(--inline-space);
+
+    --offset-calc: calc(var(--backdrop-size)* 0.85);
+    bottom: var(--offset-calc);
+    margin-bottom: calc(var(--offset-calc) * -1);
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.headerDetails h2,
+.headerDetails p {
+    --text-shadow-size: 1px;
+    --blur-amount: 2px;
+    text-shadow: 
+        var(--text-shadow-size) 0px var(--blur-amount) var(--bg-color), 
+        0px var(--text-shadow-size) var(--blur-amount) var(--bg-color),
+        calc(var(--text-shadow-size)*-1) 0px var(--blur-amount) var(--bg-color),
+        0px calc(var(--text-shadow-size)*-1) var(--blur-amount) var(--bg-color);
+}
+
+.headerDetails h2 {
+    font-size: 1.75rem;
+}

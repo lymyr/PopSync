@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "vitest"
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts"
 import { prisma } from "../../../lib/prisma.ts"
 import { type Movie, type Review, type Series } from "../../../../generated/prisma/client.ts"
-import type { JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts"
+import { Decimal, type JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts"
 
 let users: TestUser[]
 beforeAll(async () => {
@@ -113,7 +113,7 @@ beforeAll(async () => {
     movies.forEach((movie, mI) => {
         users.forEach((user, uI) => {
             reviewTasks.push({
-                rating: uI % 11,
+                rating: Decimal(uI % 11),
                 authorId: user.details.id,
                 content: `reviewing ${movie.title} from ${user.details.username}`,
                 isPublic: uI == 3 && mI == 0 ? true : false,
@@ -127,7 +127,7 @@ beforeAll(async () => {
     series.forEach((siri, sI) => {
         users.forEach((user, uI) => {
             reviewTasks.push({
-                rating: uI % 11,
+                rating: Decimal(uI % 11),
                 authorId: user.details.id,
                 content: `reviewing ${siri.name} from ${user.details.username}`,
                 isPublic: uI == 3 && sI == 0 ? true : false,

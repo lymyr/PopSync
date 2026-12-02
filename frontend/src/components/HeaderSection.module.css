@@ -8,4 +8,5 @@
     font-size: 1.5rem;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--secondary-color);
+    text-transform: capitalize;
 }

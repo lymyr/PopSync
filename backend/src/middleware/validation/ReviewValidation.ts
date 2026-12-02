@@ -66,7 +66,7 @@ export default class ReviewValidation extends Validation {
     
     static rating = body("rating").exists({values: "undefined"}).withMessage("missing 'rating' in payload")
             .if(r => r !== null)
-            .isInt({min: 0, max: 10}).withMessage("rating should be an integer (0 to 10)").toInt()
+            .isFloat({min: 0, max: 10}).withMessage("rating should be an number (0 to 10)").toFloat()
     
     static isPublic = body("isPublic").isBoolean().withMessage("isPublic should be a boolean value")
 
