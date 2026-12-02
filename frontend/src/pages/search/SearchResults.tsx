@@ -63,6 +63,8 @@ export default function SearchResults() {
                         setSearchState={setSearchState}
                         filter={typedFilter}
                         searchQ={searchQ}
+                        loading={loading}
+                        error={error}
                         setLoading={setLoading}
                         setError={setError}
                     />
@@ -71,6 +73,8 @@ export default function SearchResults() {
                         searchState={searchState}
                         setSearchState={setSearchState}
                         searchQ={searchQ}
+                        loading={loading}
+                        error={error}
                         setLoading={setLoading}
                         setError={setError}
                     />

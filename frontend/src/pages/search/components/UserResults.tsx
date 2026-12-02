@@ -1,10 +1,11 @@
 import { useContext, useEffect } from "react"
-import type { SearchState } from "../pages/SearchResults"
+import type { SearchState } from "../SearchResults"
 import authFetch from "../../../features/auth/utils/authFetch"
 import removeNullType from "../../../features/auth/utils/removeNullType"
 import UserContext from "../../../features/auth/contexts/UserContext"
 import { Link } from "react-router"
 import styles from "./UserResults.module.css"
+import SectionText from "../../../components/SectionText"
 
 export interface UserSearchResult {
     type: "user";
@@ -17,7 +18,9 @@ type Props = {
     searchState: SearchState
     setSearchState: React.Dispatch<React.SetStateAction<SearchState>>
     searchQ: string;
+    loading: boolean;
     setLoading: React.Dispatch<React.SetStateAction<boolean>>
+    error: string | null;
     setError: React.Dispatch<React.SetStateAction<string | null>>
 }
 
@@ -25,7 +28,9 @@ export default function UserResults({
     searchState, 
     setSearchState,
     searchQ,
+    loading,
     setLoading,
+    error,
     setError
 }: Props) {
     const {setUser} = removeNullType(useContext(UserContext))
@@ -74,25 +79,31 @@ export default function UserResults({
     }, [searchQ, searchState.lastUserId])
 
     return (
-        <ul className={styles.container}>
-            {
-                searchState.results.map(u => {
-                    if (u.type == "user")
-                        return (
-                            <li key={u.id}>
-                                <Link to={`/profile/${u.id}`}>
-                                    <div className={styles.profile}>
-                                        <img 
-                                            src={u.pfpPath ? u.pfpPath : undefined}
-                                            alt="profile picture"
-                                        />
-                                        <p>{u.username}</p>
-                                    </div>
-                                </Link>
-                            </li>
-                        )
-                })
-            }
-        </ul>
+        <>
+        {
+            !loading && !error && searchState.results.length < 1 ?
+                <SectionText text={`No result found for ${searchQ}`} /> :
+                <ul className={styles.container}>
+                    {
+                        searchState.results.map(u => {
+                            if (u.type == "user")
+                                return (
+                                    <li key={u.id}>
+                                        <Link to={`/profile/${u.id}`}>
+                                            <div className={styles.profile}>
+                                                <img 
+                                                    src={u.pfpPath ? u.pfpPath : undefined}
+                                                    alt="profile picture"
+                                                />
+                                                <p>{u.username}</p>
+                                            </div>
+                                        </Link>
+                                    </li>
+                                )
+                        })
+                    }
+                </ul>
+        }
+        </>
     )
 }

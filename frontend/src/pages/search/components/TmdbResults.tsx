@@ -6,6 +6,7 @@ import UserContext from "../../../features/auth/contexts/UserContext";
 import styles from "./TmdbResults.module.css"
 import { Link } from "react-router";
 import type { SearchState } from "../SearchResults";
+import SectionText from "../../../components/SectionText";
 
 interface CommonTmdb {
     id: number;
@@ -34,7 +35,9 @@ type Props = {
     setSearchState: React.Dispatch<React.SetStateAction<SearchState>>
     filter: "movies" | "series"
     searchQ: string;
+    loading: boolean;
     setLoading: React.Dispatch<React.SetStateAction<boolean>>
+    error: string | null;
     setError: React.Dispatch<React.SetStateAction<string | null>>
 }
 
@@ -43,7 +46,9 @@ export default function TmdbResults({
     setSearchState,
     filter,
     searchQ,
+    loading,
     setLoading,
+    error,
     setError
 }: Props) {
     const {setUser} = removeNullType(useContext(UserContext))
@@ -106,38 +111,44 @@ export default function TmdbResults({
     }, [searchQ, filter, searchState.page])
 
     return (
-        <ul className={styles.container}>
+        <>
             {
-                // todo: optimize image by using srcset
-                // todo: add media details page
-                searchState.results.map((r) => {
-                    if (r.type == "movie")
-                        return (
-                            <li key={r.id} className={styles.mediaItem}>
-                                <Link to={`/media/movies/${r.id}`}>
-                                    <img 
-                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
-                                        alt="movie poster"
-                                    />
-                                    <p>{r.title} - {r.release_date}</p>
-                                </Link>
-                            </li>
-                        )
-                    else if (r.type == "series")
-                        return (
-                            <li key={r.id} className={styles.mediaItem}>
-                                <Link to={`/media/series/${r.id}`}>
-                                    <img 
-                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined} 
-                                        alt="series poster"
-                                    />
-                                    <p>{r.name} - {r.first_air_date}</p>
-                                </Link>
-                                
-                            </li>
-                        )
-                })
+                !loading && !error && searchState.results.length < 1 ?
+                    <SectionText text={`No results found for "${searchQ}"`}/> :
+                    <ul className={styles.container}>
+                        {
+                            // todo: optimize image by using srcset
+                            // todo: add media details page
+                            searchState.results.map((r) => {
+                                if (r.type == "movie")
+                                    return (
+                                        <li key={r.id} className={styles.mediaItem}>
+                                            <Link to={`/media/movies/${r.id}`}>
+                                                <img 
+                                                    src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
+                                                    alt="movie poster"
+                                                />
+                                                <p>{r.title} - {r.release_date}</p>
+                                            </Link>
+                                        </li>
+                                    )
+                                else if (r.type == "series")
+                                    return (
+                                        <li key={r.id} className={styles.mediaItem}>
+                                            <Link to={`/media/series/${r.id}`}>
+                                                <img 
+                                                    src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined} 
+                                                    alt="series poster"
+                                                />
+                                                <p>{r.name} - {r.first_air_date}</p>
+                                            </Link>
+                                            
+                                        </li>
+                                    )
+                            })
+                        }
+                    </ul>
             }
-        </ul>
+        </>
     )
 }
