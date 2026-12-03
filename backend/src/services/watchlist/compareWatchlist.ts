@@ -46,9 +46,10 @@ type ToCompare =
     {validatedUserIds: number[]; watchgroupId?: never}
 
 class RawQueries {
+    private static maxReturn: number = 20
+
     static getMovies = (currentUserId: number, froms: ToCompare, lastMovie: Movie | undefined, search: boolean) => {
         const stringUserIds = froms.validatedUserIds ? [currentUserId, ...froms.validatedUserIds].join(", ") : currentUserId
-        const title = lastMovie?.title.split("").map(char => char == "'" ? "''" : char).join("")
         return `
             ${ froms.watchgroupId ?
                 `
@@ -104,20 +105,17 @@ class RawQueries {
                     "SELECT users_from_watch_group.user_id FROM users_from_watch_group" 
                     : froms.validatedUserIds?.join(", ")})
                 ${lastMovie ?
-                    `
-                    AND m.id > ${lastMovie.id}
-                    AND m.title >= '${title}'
+                    `AND m.id > ${lastMovie.id}
                     ` : ""}
                 ${ search ? "AND (UPPER(m.title) LIKE $1 OR UPPER(m.original_title) LIKE $1)" : "" }
             GROUP BY m.id
-            ORDER BY m.title, m.id ASC
-            LIMIT 20
+            ORDER BY m.id ASC
+            LIMIT ${this.maxReturn}
         `
     }
 
     static getSeries = (currentUserId: number, froms: ToCompare, lastSeries: Series | undefined, search: boolean) => {
         const stringUserIds = froms.validatedUserIds ? [currentUserId, ...froms.validatedUserIds].join(", ") : currentUserId
-        const title = lastSeries?.name.split("").map(char => char == "'" ? "''" : char).join("")
         return `
             ${ froms.watchgroupId ?
                 `
@@ -173,14 +171,11 @@ class RawQueries {
                     "SELECT users_from_watch_group.user_id FROM users_from_watch_group"
                     : froms.validatedUserIds?.join(", ")})
                 ${lastSeries ?
-                    `
-                    AND s.id > ${lastSeries.id}
-                    AND s.name >= '${title}'
-                    ` : ""}
+                    ` AND s.id > ${lastSeries.id}` : ""}
                 ${ search ? "AND (UPPER(s.name) LIKE $1 OR UPPER(s.original_name) LIKE $1)" : "" }
             GROUP BY s.id
-            ORDER BY s.name, s.id ASC
-            LIMIT 20
+            ORDER BY s.id ASC
+            LIMIT ${this.maxReturn}
         `
     }
 }

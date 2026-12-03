@@ -29,9 +29,9 @@ beforeAll(async () => {
             throw new Error("please change tmdb mock details id")
         seriesArr.push({
             id: i,
-            name: `series ${i}`,
-            originalName: `series ${i} original`,
-            overview: `series ${i} overview`,
+            name: `series ${999-i}`,
+            originalName: `series ${999-i} original`,
+            overview: `series ${999-i} overview`,
             posterPath: "",
             backdropPath: "",
             firstAirDate: "",
