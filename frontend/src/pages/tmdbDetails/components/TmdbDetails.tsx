@@ -16,7 +16,7 @@ export default function MovieDetails({media}: { media: TypedSeries | TypedMovie 
                     media.backdrop_path ?
                         <img 
                             className={styles.backdrop}
-                            alt="movie backdrop"
+                            alt={`${media.type} backdrop`}
                             // todo: add adaptive image
                             src={`https://image.tmdb.org/t/p/w780${media.backdrop_path}`} 
                         />
@@ -31,7 +31,7 @@ export default function MovieDetails({media}: { media: TypedSeries | TypedMovie 
                             media.poster_path &&
                                 <img
                                     className={styles.poster}
-                                    alt="movie poster"
+                                    alt={`${media.type} poster`}
                                     // todo: add adaptive image
                                     src={`https://image.tmdb.org/t/p/w780${media.poster_path}`}
                                 />

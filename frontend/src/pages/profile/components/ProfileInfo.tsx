@@ -9,6 +9,7 @@ import handleAddConnection from "../../../features/connections/handlers/handleAd
 import handleRemoveConnection from "../../../features/connections/handlers/handleRemoveConnection"
 import handleAcceptRequest from "../../../features/connections/handlers/handleAcceptRequest"
 import type { LoadingErrorState } from "../../../types/LoadingErrorState"
+import { Link } from "react-router"
 
 interface Profile {
     id: number;
@@ -167,20 +168,29 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
                                             </button>
                                         </div>
                                     : isConnection ?
-                                        <button
-                                            onClick={() => handleRemoveConnection(
-                                                setUser,
-                                                setButtonState, 
-                                                {
-                                                    from: "profile",
-                                                    profileState,
-                                                    setProfileState,
-                                                }
-                                            )}
-                                            disabled={buttonState.loading}
-                                        >
-                                            Remove Connection
-                                        </button>
+                                        <div>
+                                            <button
+                                                onClick={() => handleRemoveConnection(
+                                                    setUser,
+                                                    setButtonState,
+                                                    {
+                                                        from: "profile",
+                                                        profileState,
+                                                        setProfileState,
+                                                    }
+                                                )}
+                                                disabled={buttonState.loading}
+                                            >
+                                                Remove Connection
+                                            </button>
+                                            <button
+                                                className={`${`actionBtn ${styles.watchlistBtn}`}`}
+                                            >
+                                                <Link to={`/profile/${userId}/watchlist`}>
+                                                </Link>
+                                                Watchlist
+                                            </button>
+                                        </div>
                                     :
                                         <button 
                                             className={styles.colored}
@@ -202,7 +212,7 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
                             </div>
                             {   // todo: turn into toast in the future
                                 buttonState.error && 
-                                    <p>{buttonState.error}</p>
+                                    <p className="error-text">{buttonState.error}</p>
                             }
                             <div>
                                 <p className={styles.description}>{profileState.data.description ? profileState.data.description : "This user has no description."}</p>

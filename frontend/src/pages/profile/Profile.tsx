@@ -22,7 +22,7 @@ export default function Profile() {
             { user?.id.toString() === userId && <AccountManagement /> }
             
             <section>
-                <h3>Posts</h3>
+                <h2>Posts</h2>
                 <Posts />
                 <SectionText text="No posts yet..."/>
             </section>

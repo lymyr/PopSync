@@ -1,0 +1,58 @@
+.container {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+}
+
+.container > li {
+    background-color: var(--secondary-color);
+}
+
+.mediaContainer img {
+    margin-bottom: 4px;
+}
+
+.mediaContainer h3,
+.mediaContainer p {
+    padding-inline: var(--content-padding);
+    text-align: center;
+}
+
+.userListContainer {
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.userContainer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+    gap: 8px;
+
+    border: 1px solid var(--secondary-color-light);
+    padding: 2px 8px;
+    border-radius: 8px;
+}
+
+.userContainer > a {
+    position: absolute;
+    height: 100%;
+    width: 100%;
+    top: 0;
+    left:0;
+    z-index: 2;
+}
+
+.userDetails {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.userContainer :global(.profile) {
+    --size: 16px;
+}

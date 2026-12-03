@@ -92,6 +92,7 @@ export default function UserResults({
                                         <Link to={`/profile/${u.id}`}>
                                             <div className={styles.profile}>
                                                 <img 
+                                                    className="profile"
                                                     src={u.pfpPath ? u.pfpPath : undefined}
                                                     alt="profile picture"
                                                 />

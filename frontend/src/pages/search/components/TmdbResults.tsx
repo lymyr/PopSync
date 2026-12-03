@@ -124,10 +124,13 @@ export default function TmdbResults({
                                     return (
                                         <li key={r.id} className={styles.mediaItem}>
                                             <Link to={`/media/movies/${r.id}`}>
-                                                <img 
-                                                    src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
-                                                    alt="movie poster"
-                                                />
+                                                <div>
+                                                    <img
+                                                        className="poster"
+                                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
+                                                        alt="movie poster"
+                                                    />
+                                                </div>
                                                 <p>{r.title} - {r.release_date}</p>
                                             </Link>
                                         </li>
@@ -136,10 +139,13 @@ export default function TmdbResults({
                                     return (
                                         <li key={r.id} className={styles.mediaItem}>
                                             <Link to={`/media/series/${r.id}`}>
-                                                <img 
-                                                    src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined} 
-                                                    alt="series poster"
-                                                />
+                                                <div>
+                                                    <img
+                                                        className="poster"
+                                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
+                                                        alt="series poster"
+                                                    />
+                                                </div>
                                                 <p>{r.name} - {r.first_air_date}</p>
                                             </Link>
                                             

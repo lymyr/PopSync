@@ -5,7 +5,7 @@ import Timeline from "./pages/timeline/Timeline";
 import Connection from "./pages/connections/Connection";
 import PostDialog from "./components/posts/PostDialog";
 import Profile from "./pages/profile/Profile";
-import WatchList from "./pages/watchlist/WatchList";
+import WatchlistPage from "./pages/watchlist/WatchlistPage";
 import WatchGroup from "./pages/watchGroup/WatchGroup";
 import SearchResults from "./pages/search/SearchResults";
 import App from "./App";
@@ -40,8 +40,12 @@ const routes: RouteObject[] = [
                         element: <Profile />
                     },
                     {
-                        path: "/watch-list",
-                        element: <WatchList />
+                        path: "/profile/:id/watchlist",
+                        element: <WatchlistPage />
+                    },
+                    {
+                        path: "/watchlist",
+                        element: <WatchlistPage />
                     },
                     {
                         path: "/watch-group",

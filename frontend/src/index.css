@@ -175,3 +175,12 @@ button:not(:disabled):hover {
   object-fit: cover;
   border-radius: 50%;
 }
+
+div:has(> .poster) {
+  aspect-ratio: 2/3;
+}
+.poster {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
