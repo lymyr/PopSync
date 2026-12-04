@@ -33,7 +33,7 @@ export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef
     }, [ref])
 
     return (
-        <Dialog headerText="Delete Watchlist" ref={ref}>
+        <Dialog headerText="Delete Watchlist" ref={ref} disableClose={buttonState.loading}>
             <div className={styles.container}>
                 <div>
                     <input 
@@ -41,6 +41,7 @@ export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef
                         id="confirm-delete-watchlist"
                         checked={isChecked}
                         onChange={() => setIsChecked(!isChecked)}
+                        disabled={buttonState.loading}
                     />
                     <label htmlFor="confirm-delete-watchlist">
                         Are you sure you want to delete this media from your watchlist?
@@ -54,6 +55,7 @@ export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef
                     <button 
                         type="button"
                         onClick={() => ref.current?.close()}
+                        disabled={buttonState.loading}
                     >
                         Cancel
                     </button>

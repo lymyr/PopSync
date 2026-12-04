@@ -45,7 +45,7 @@ export default function EditWatchlistDialog({ref, watchlist, setWatchlist}: Prop
 
     return (
         <>
-            <Dialog headerText="Edit Watchlist" ref={ref}>
+            <Dialog headerText="Edit Watchlist" ref={ref} disableClose={btnState.loading}>
                 {/* for polish: add poster_path, title/name, year
                 <div>
 
@@ -69,6 +69,7 @@ export default function EditWatchlistDialog({ref, watchlist, setWatchlist}: Prop
                             return setBtnState({loading: false, error: res.error})
                         setWatchlist(res)
                         setBtnState({loading: false, error: null})
+                        ref.current?.close()
                     }}
                 >
                     <div>
