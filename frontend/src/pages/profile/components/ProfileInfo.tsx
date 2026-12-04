@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import removeNullType from "../../../features/auth/utils/removeNullType"
 import EditProfileDialog from "./EditProfileDialog"
 import styles from "./ProfileInfo.module.css"
@@ -47,6 +47,7 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
         loading: false,
         error: null
     })
+    const editProfileDialogRef = useRef<HTMLDialogElement>(null)
 
     const isUser = user?.id === profileState.data?.id
     const hasSentReq = 
@@ -58,6 +59,11 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
     const isConnection = profileState.data?.connection?.status == "accepted"
     
     useEffect(() => {
+        // update stale profile info just in case some funkiness happened with cloudinary =~=
+        if (isUser && profileState.data?.pfpPath && user) {
+            setUser({...user, pfpPath: profileState.data.pfpPath})
+        }
+
         const controller = new AbortController();
         (async () => {
             try {
@@ -96,6 +102,7 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
 
         return () => controller.abort()
         
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [setUser, userId])
     
     return (
@@ -107,7 +114,11 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
                     <SectionText text="Loading..." /> :
                 profileState.data ?
                 <>
-                    <EditProfileDialog />
+                    <EditProfileDialog 
+                        ref={editProfileDialogRef}
+                        profileState={profileState}
+                        setProfileState={setProfileState}
+                    />
                     <div className={styles.coverPhoto}></div>
 
                     <section className={styles.profileContainer}>
@@ -119,7 +130,9 @@ export default function ProfileInfo({userId} : {userId: number | string}) {
                             <div className={styles.btnContainer}>
                                 {
                                     isUser ?
-                                        <button>Edit Profile</button>
+                                        <button onClick={() => editProfileDialogRef.current?.showModal()}>
+                                            Edit Profile
+                                        </button>
                                     : hasSentReq ?
                                         <button
                                             onClick={() => handleRemoveConnection(

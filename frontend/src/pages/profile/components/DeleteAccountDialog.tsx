@@ -54,7 +54,12 @@ export default function DeleteAccountDialog({ref, loading, setLoading}: Props) {
                         >
                             Cancel
                         </button>
-                        <button disabled={!hasUnderstood || loading}>COMMENCE DELETION!!</button>
+                        <button 
+                            disabled={!hasUnderstood || loading}
+                            className="negativeActionBtn"
+                        >
+                            COMMENCE DELETION!!
+                        </button>
                     </div>
                 </form>
             </div>

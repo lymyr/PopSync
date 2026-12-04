@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createGuest, deleteAccount, getUserDetails, getUsers, login, logout, register } from "../controllers/userController.ts";
+import { createGuest, deleteAccount, deleteProfilePicture, getUserDetails, getUsers, login, logout, register, updateAccountDetails } from "../controllers/userController.ts";
 import { UserValidation } from "../../middleware/validation/UserValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
 import SearchQueryValidation from "../../middleware/validation/SearchQueryValidation.ts";
@@ -7,6 +7,9 @@ import type { SearchQuery } from "../../middleware/validation/SearchQueryValidat
 import isAuth from "../../middleware/auth/isAuth.ts";
 import watchlistRouter from "./user-subroutes/watchlistRouter.ts";
 import handleLogin from "../../middleware/auth/handleLogin.ts";
+import { multerProfilePicture } from "../../lib/multer.ts";
+import handleMulterError from "../../middleware/errorHandlers/handleMulterError.ts";
+import customValidatePfpPath from "../../middleware/validation/CustomValidation/customValidatePfpPath.ts";
 
 const userRouter = Router()
 
@@ -41,6 +44,19 @@ userRouter.get("/:userId",
 
 userRouter.delete("/",
     deleteAccount
+)
+
+userRouter.put("/",
+    multerProfilePicture,
+    UserValidation.description,
+    throwerHelper,
+    updateAccountDetails,
+    handleMulterError
+)
+
+userRouter.delete("/pfp",
+    customValidatePfpPath,
+    deleteProfilePicture
 )
 
 userRouter.delete("/authenticate",

@@ -7,13 +7,15 @@ interface props {
     children: ReactNode;
     dialogAttr?: React.HTMLAttributes<HTMLDialogElement>;
     ref?: React.RefObject<HTMLDialogElement | null>
+    disableClose?: boolean;
 }
 
 export default function Dialog({
     headerText,
     children,
     dialogAttr,
-    ref
+    ref,
+    disableClose=false
 }: props) {
     return (
         <dialog 
@@ -25,6 +27,7 @@ export default function Dialog({
                 <button 
                     aria-label="close modal"
                     onClick={() => ref?.current?.close()}
+                    disabled={disableClose}
                 >
                     X
                 </button>

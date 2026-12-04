@@ -7,6 +7,9 @@ import { matchedData } from "express-validator"
 import type { Connection, Prisma, User } from "../../../generated/prisma/client.ts"
 import deleteAccountService from "../../services/users/deleteAccount.ts"
 import getGravatar from "../../utils/getGravatar.ts"
+import { type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary"
+import { cloudinaryDeleteProfile, cloudinaryUploadProfile } from "../../lib/cloudinary.ts"
+import getPfpPathMeta from "../../utils/getPfpPathMeta.ts"
 
 export async function getUsers(req: Request<{}, {}, {}, SearchQuery>, res: Response) {
     const query = matchedData<SearchQuery>(req)
@@ -129,5 +132,60 @@ export async function createGuest(req: Request, res: Response) {
 
 export async function deleteAccount(req:Request, res:Response) {
     await deleteAccountService(req.user?.id as number)
+    const meta = getPfpPathMeta(req.user?.pfpPath as string)
+    if (meta.type == "cloudinary")
+        await cloudinaryDeleteProfile(meta)
     res.sendStatus(200)
+}
+
+export async function updateAccountDetails(req: Request<{}, {}, {description: string}>, res:Response) {
+    const user = req.user
+    if (!user)
+        throw new Error("user is undefined")
+
+    let cloudinaryRes: UploadApiErrorResponse | UploadApiResponse | undefined;
+    try {
+        if (req.file?.buffer) {
+            const meta = getPfpPathMeta(user.pfpPath)
+            cloudinaryRes = await cloudinaryUploadProfile(
+                req.file.buffer, 
+                meta.type === "cloudinary" ? meta.publicId : undefined
+            )
+        }
+    }
+    catch(e) {
+        const err = e as UploadApiErrorResponse
+        return res.status(err.http_code).json({fileError: `Cloudinary Error: ${err.message}`})
+    }
+    /*  NOTE:
+        - it's possible to overwrite cloudinary (if previously using a cloudinary pfp) then db update fails
+        - in that case, user's profile would be stale but cloudinary cache should handle it for a while
+        - shouldn't affect the getPfpPathMeta with its deletes and overwrites
+    */
+    const updatedUser = await prisma.user.update({where: {id: user.id}, 
+        select: {pfpPath: true, description: true},
+        data: {
+            description: req.body.description,
+            pfpPath: cloudinaryRes?.secure_url ? 
+                cloudinaryRes?.secure_url : 
+                user.pfpPath
+        }
+    })
+    res.json({data: updatedUser})
+}
+
+export async function deleteProfilePicture(req: Request, res:Response) {
+    const user = req.user
+    if (!user)
+        throw new Error("user is undefined")
+    
+    // it's possible that cloudinary will fail after updating pfpPath
+    // todo: prob save deleted public_ids to db but i'll leave it like this for now
+    const updatedUser = await prisma.user.update({where: {id: user.id},
+        data: { pfpPath: getGravatar(user.username) },
+        select: { pfpPath: true }
+    })
+    const meta = getPfpPathMeta(user.pfpPath)
+    await cloudinaryDeleteProfile(meta)
+    res.json({data: updatedUser.pfpPath})
 }

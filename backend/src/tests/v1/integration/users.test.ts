@@ -8,6 +8,13 @@ import tmdb from "../../../lib/tmdb.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import type { Response } from "supertest";
 import type { User } from "../../../../generated/prisma/client.ts";
+import { v2, type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary";
+import * as cloudinary from "../../../lib/cloudinary.ts";
+import * as getPfpPathMeta from "../../../utils/getPfpPathMeta.ts";
+import getGravatar from "../../../utils/getGravatar.ts";
+
+// moved here since it's bugging out when instantiated within a describe block
+const cloudinaryDeleteMock = vi.spyOn(v2.uploader, "destroy")
 
 describe("search users", async () => {
     let loggedUser: TestUser;
@@ -147,9 +154,14 @@ describe("get user details", () => {
 })
 
 describe("account deletion", () => {
+    // NOTE: this will only attempt to delete the file in cloudinary, not guarantee it
+    // see other notes in describe("delete profile picture") or in userController.ts
+    const cloudinaryDeleteMock = vi.spyOn(v2.uploader, "destroy")
+
     let undeletedUser: TestUser
     let undeletedReview: Response
     beforeAll(async () => {
+        cloudinaryDeleteMock.mockResolvedValue({result: "ok"})
         undeletedUser = (await testUserGen(1, "undeleted"))[0] as TestUser
         vi.spyOn(Object.getPrototypeOf(tmdb.movies), "details").mockResolvedValue(TmdbMockPayloads.movieDetails)
         await undeletedUser.agent.get(`/v1/media/movies/${TmdbMockPayloads.movieDetails.id}`)
@@ -187,17 +199,27 @@ describe("account deletion", () => {
     let user: TestUser
     beforeEach(async () => {
         user = (await testUserGen(1))[0] as TestUser
+        await prisma.user.update({
+            where: {id: user.details.id}, 
+            data: {pfpPath: "https://cloudinary.mock/path/public_id.ext"}
+        })
+    })
+
+    afterEach(() => {
+        cloudinaryDeleteMock.mockClear()
     })
 
     test("success", async () => {
         await user.agent.delete(`/v1/users`)
         const prismaUser = await prisma.user.findFirst({ where: {id: user.details.id }})
         expect(prismaUser).toBeNull()
+        expect(cloudinaryDeleteMock.mock.calls.length).toBe(1)
     })
 
     test("unauth deletes", async () => {
         const res = await request(app).delete(`/v1/users`)
         expect(res.status).toBe(401)
+        expect(cloudinaryDeleteMock.mock.calls.length).toBe(0)
         await prisma.user.delete({where: {id: user.details.id }})
     })
 
@@ -207,6 +229,7 @@ describe("account deletion", () => {
         await user.agent.delete(`/v1/users`)
         const updatedReview = await prisma.review.findFirst({where: {id: undeletedReview.body.data.id}})
         expect(updatedReview?.likeCount).toBe(1)
+        expect(cloudinaryDeleteMock.mock.calls.length).toBe(1)
     })
 
     test("soft deletes comment if it has replies and deletes if no reply, decrements commentCount", async () => {
@@ -225,7 +248,6 @@ describe("account deletion", () => {
         const updatedReview = await prisma.review.findFirst({where: {id: undeletedReview.body.data.id}, include: {comments: true}})
         expect(updatedReview?.commentCount).toBe(2)
         expect(updatedReview?.comments.length).toBe(3)
-
         await Promise.all([
             prisma.comment.deleteMany(),
             prisma.review.update({ 
@@ -233,8 +255,282 @@ describe("account deletion", () => {
                 data: { commentCount: 0}
             }),
         ])
+        expect(cloudinaryDeleteMock.mock.calls.length).toBe(1)
     })
 })
 
+/* 
+    LIMITATIONS: 
+    - doesn't check if getPfpPathMeta has a valid return value, can't accurately test
+        overwriting an image via prev public_id
+    - doesn't accurately test cloudinary integration return values and errors
+    - can't test file size
+*/
+describe("account update", () => {
+    const cloudinaryUploadMock = vi.spyOn(cloudinary, "cloudinaryUploadProfile")
+    const cloudinaryDeleteMock = vi.spyOn(cloudinary, "cloudinaryDeleteProfile")
+    const getPfpPathMetaMock = vi.spyOn(getPfpPathMeta, "default")
+    let user: TestUser
 
-test.todo("edit profile with image upload, image file size, accept only image, profile description")
+    beforeAll(async () => {
+        user = (await testUserGen(1))[0] as TestUser
+    })
+
+    afterAll(async () => {
+        cloudinaryDeleteMock.mockRestore()
+        cloudinaryUploadMock.mockRestore()
+        getPfpPathMetaMock.mockRestore()
+        await Promise.all([prisma.user.deleteMany(), prisma.session.deleteMany()])
+    })
+
+    afterEach(() => {
+        cloudinaryDeleteMock.mockClear()
+        cloudinaryUploadMock.mockClear()
+        getPfpPathMetaMock.mockClear()
+    })
+
+    describe("cloudinary success", () => {
+        beforeAll(() => {
+            const uploadMockPayload: UploadApiResponse = {
+                public_id: "",
+                version: 0,
+                signature: "",
+                width: 0,
+                height: 0,
+                format: "",
+                resource_type: "image",
+                created_at: "",
+                tags: [],
+                pages: 0,
+                bytes: 0,
+                type: "",
+                etag: "",
+                placeholder: false,
+                url: "",
+                secure_url: "cloudinary.mock",
+                access_mode: "",
+                original_filename: "",
+                moderation: [],
+                access_control: [],
+                context: {},
+                metadata: {}
+            }
+            cloudinaryUploadMock.mockImplementation(() => Promise.resolve(uploadMockPayload))
+            cloudinaryDeleteMock.mockResolvedValue({success: true})
+            getPfpPathMetaMock.mockReturnValue({type: "cloudinary", publicId: "publicIdMock"})
+        })
+
+        afterAll(() => {
+            cloudinaryDeleteMock.mockReset()
+            cloudinaryUploadMock.mockReset()
+        })
+        
+        afterEach(async () => {
+            await prisma.user.update({where: {id: user.details.id}, data: {pfpPath: "/path", description: ""}})
+        })
+
+        test("update profile with png image", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/png"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+
+        test("update profile with jpg image", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/jpg"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+
+        test("update profile with jpeg image", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/jpeg"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+
+        test("update profile with avif image", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/avif"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+
+        test("update profile with webp image", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/webp"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+
+        test("update profile with gif", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/gif"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(updatedUser?.pfpPath).toBe("cloudinary.mock")
+            expect(updatedUser?.description).toBe("new")
+        })
+    })
+
+    describe("cloudinary fails / invalid inputs", () => {
+        beforeAll(() => {
+            const uploadMockPayload: UploadApiErrorResponse = {
+                message: "errorMock",
+                name: "errorMock",
+                http_code: 567
+            }
+            cloudinaryUploadMock.mockImplementation(() => Promise.reject(uploadMockPayload))
+            cloudinaryDeleteMock.mockResolvedValue({success: false, message: "errorMock"})
+        })
+
+        afterAll(() => {
+            cloudinaryDeleteMock.mockReset()
+            cloudinaryUploadMock.mockReset()
+        })
+
+        afterEach(async () => {
+            await prisma.user.update({
+                where: {id: user.details.id}, 
+                data: {pfpPath: "/path", description: ""}
+            })
+        })
+
+        test("file is beyond 1mb", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_001), {filename: "fileName", contentType: "image/png"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(400)
+            expect(updatedUser?.pfpPath).toBe("/path")
+            expect(updatedUser?.description).toBe("")
+        })
+
+        test("description is too long", async () => {
+            let description = ""
+            while (description.length < 201)
+                description += "a"
+            const res = await user.agent.put("/v1/users")
+                .field("description", description)
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/png"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(400)
+            expect(updatedUser?.pfpPath).toBe("/path")
+            expect(updatedUser?.description).toBe("")
+        })
+
+        test("cloudinary error", async () => {
+            const res = await user.agent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/png"})
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(567)
+            expect(res.body.fileError).toBe("errorMock")
+            expect(updatedUser?.pfpPath).toBe("/path")
+            expect(updatedUser?.description).toBe("")
+        })
+    })
+})
+
+describe("delete profile picture", () => {
+    let user: TestUser
+
+    beforeAll(async () => {
+        user = (await testUserGen(1))[0] as TestUser
+    })
+
+    afterAll(async () => {
+        await Promise.all([prisma.user.deleteMany(), prisma.session.deleteMany()])
+    })
+
+    afterEach(() => {
+        cloudinaryDeleteMock.mockClear()
+    })
+
+    describe("successful cloudinary", () => {
+        beforeAll(() => {
+            cloudinaryDeleteMock.mockResolvedValue({result: "ok"})
+        })
+
+        afterAll(() => {
+            cloudinaryDeleteMock.mockReset()
+        })
+
+        test("delete profile picture", async () => {
+            await prisma.user.update({where: {id: user.details.id}, 
+                data: {
+                    pfpPath: "https://cloudinary.whut/some/path/public_id.fileExtension", 
+                    description: ""
+                }
+            })
+            const res = await user.agent.delete("/v1/users/pfp")
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(/gravatar/.test(updatedUser?.pfpPath as string)).toBe(true)
+            expect(cloudinaryDeleteMock).toHaveBeenCalled()
+        })
+
+        test("pfpPath is not from cloudinary", async () => {
+            await prisma.user.update({where: {id: user.details.id}, 
+                data: {
+                    pfpPath: getGravatar(user.details.username), 
+                    description: ""
+                }
+            })
+            const res = await user.agent.delete("/v1/users/pfp")
+            expect(res.status).toBe(400)
+            expect(cloudinaryDeleteMock).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("failed cloudinary", () => {
+        beforeAll(() => {
+            cloudinaryDeleteMock.mockResolvedValue({result: "not okay?"})
+        })
+
+        afterAll(() => {
+            cloudinaryDeleteMock.mockReset()
+        })
+
+        beforeEach(async () => {
+            await prisma.user.update({where: {id: user.details.id}, 
+                data: {
+                    pfpPath: "https://cloudinary.whut/some/path/public_id.fileExtension", 
+                    description: ""
+                }
+            })
+        })
+
+        // todo: update this in the future
+        test("logs cloudinary error despite successful db operation", async () => {
+            await prisma.user.update({where: {id: user.details.id}, 
+                data: {
+                    pfpPath: "https://cloudinary.whut/some/path/public_id.fileExtension", 
+                    description: ""
+                }
+            })
+            const res = await user.agent.delete("/v1/users/pfp")
+            const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
+            expect(res.status).toBe(200)
+            expect(/gravatar/.test(updatedUser?.pfpPath as string)).toBe(true)
+            expect(cloudinaryDeleteMock).toHaveBeenCalled()
+        })
+    })
+})

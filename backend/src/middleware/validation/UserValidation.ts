@@ -32,6 +32,9 @@ export class UserValidation extends Validation {
             return false
         }).withMessage("passwords do not match")
 
+    // todo: add constraint in database once decided on max length
+    static description = body("description").isString().isLength({max: 200}).withMessage("description should not exceed 200 characters")
+
     static userId = () => param("userId").isInt().withMessage("userId must be an integer").toInt()
 
     static register = [

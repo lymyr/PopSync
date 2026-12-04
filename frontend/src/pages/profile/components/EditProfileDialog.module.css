@@ -6,6 +6,11 @@
     padding-top: 0;
 }
 
+.container :global(.actionBtn) {
+    padding-block: 4px;
+    font-size: 1.15rem;
+}
+
 .container textarea {
     resize: vertical;
 }
@@ -15,4 +20,36 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.pfpPreviewContainer :global(.profile) {
+    --size: 160px;
+}
+
+.pfpPreviewContainer {
+    --space: 12px;
+    border: 2px solid var(--secondary-color);
+    margin-bottom: var(--space);
+}
+
+.profilePreviewButton {
+    display: flex;
+    flex-direction: column;
+    margin-inline: auto;
+    align-items: center;
+    padding: var(--space);
+    border-radius: 4px;
+    gap: 8px;
+    max-width: 300px;
+}
+
+.uploadInputContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.uploadInputContainer button {
+    margin-top: 4px;
+    width: fit-content;
 }
