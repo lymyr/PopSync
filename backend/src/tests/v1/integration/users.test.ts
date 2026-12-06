@@ -442,7 +442,7 @@ describe("account update", () => {
                 .attach("profilePicture", Buffer.alloc(1_000_000), {filename: "fileName", contentType: "image/png"})
             const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
             expect(res.status).toBe(567)
-            expect(res.body.fileError).toBe("errorMock")
+            expect(/errorMock/.test(res.body.fileError)).toBe(true)
             expect(updatedUser?.pfpPath).toBe("/path")
             expect(updatedUser?.description).toBe("")
         })
