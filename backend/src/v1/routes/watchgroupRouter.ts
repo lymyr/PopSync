@@ -2,7 +2,7 @@ import { Router } from "express";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import WatchgroupValidation from "../../middleware/validation/WatchgroupValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, compareMedia, createWatchgroup, deleteUserFromWatchgroup, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
+import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, compareMedia, createWatchgroup, deleteUserFromWatchgroup, getWatchGroups, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
 import WatchListValidation from "../../middleware/validation/WatchListValidation.ts";
 
 const watchgroupRouter = Router()
@@ -19,6 +19,15 @@ watchgroupRouter.post("/",
     WatchgroupValidation.name,
     throwerHelper,
     createWatchgroup
+)
+
+watchgroupRouter.get("/",
+    [
+        WatchgroupValidation.lastId,
+        WatchgroupValidation.type
+    ],
+    throwerHelper,
+    getWatchGroups
 )
 
 watchgroupRouter.get("/:id",

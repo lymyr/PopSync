@@ -1,7 +1,7 @@
 import type React from "react";
 import { useContext, useEffect } from "react";
 import authFetch from "../../../features/auth/utils/authFetch";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import styles from "./TmdbResults.module.css"
 import { Link } from "react-router";

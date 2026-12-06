@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import Dialog from "../Dialog";
 import styles from "./DeleteWatchlistConfirmationDialog.module.css"
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import handleRemoveWatchlist from "../../features/watchlist/handlers/handleRemoveWatchlist";

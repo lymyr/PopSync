@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react"
-import removeNullType from "../../../features/auth/utils/removeNullType"
+import removeNullType from "../../../features/generic/utils/removeNullType"
 import EditProfileDialog from "./EditProfileDialog"
 import styles from "./ProfileInfo.module.css"
 import UserContext from "../../../features/auth/contexts/UserContext"

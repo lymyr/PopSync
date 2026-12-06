@@ -3,7 +3,7 @@ import styles from "./Register.module.css"
 import { useContext, useEffect, useState } from "react";
 import handleRegister from "../../features/auth/handlers/handleRegister";
 import UserContext from "../../features/auth/contexts/UserContext";
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 
 export type RegisterError = 
     undefined |

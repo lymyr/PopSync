@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import Dialog from "../../../components/Dialog";
 import styles from "./DeleteAccountDialog.module.css"
 import handleDeleteAccount from "../../../features/auth/handlers/handleDeleteAccount";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
 
 interface Props {

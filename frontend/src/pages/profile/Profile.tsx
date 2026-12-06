@@ -4,7 +4,7 @@ import SectionText from "../../components/SectionText";
 import Posts from "../../components/posts/Posts";
 import AccountManagement from "./components/AccountManagement";
 import ProfileInfo from "./components/ProfileInfo";
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 import { useContext } from "react";
 import UserContext from "../../features/auth/contexts/UserContext";
 

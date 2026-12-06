@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import styles from "./ConnectionCard.module.css"
 import handleRemoveConnection from "../../../features/connections/handlers/handleRemoveConnection";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import { useContext, useState } from "react";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";

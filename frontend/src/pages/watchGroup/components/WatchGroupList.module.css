@@ -1,9 +1,32 @@
-.container,
-.container li,
+.container:has(> li) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.container li {
+    padding: 12px 8px;
+    font-size: 1.15rem;
+    border: 1px solid var(--secondary-color);
+    border-radius: var(--radius);
+
+    position: relative;
+    /* isolation: isolate;
+    z-index: 1; */
+}
+
 .container a {
-    margin: 0;
-    padding: 0;
-    list-style-type: none;
-    color: var(--font-color);
-    text-decoration: none;
+    position: absolute;
+    top:0;
+    left:0;
+    height: 100%;
+    width: 100%;
+}
+
+.loadMoreBtn {
+    width: 100%;
+    padding: 6px;
+    /* should be the same as .container gap */
+    margin-top: 8px;
 }

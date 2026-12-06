@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts";
 import type { Movie, Series, WatchGroup } from "../../../../generated/prisma/client.ts";
-import type { JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts";
+import type { JsonValue, WatchGroupUserCreateManyArgs } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import tmdb from "../../../lib/tmdb.ts";
@@ -230,6 +230,113 @@ describe("watchgroup read and updates", () => {
         await prisma.watchGroupUser.deleteMany()
         await prisma.watchGroup.deleteMany()
     })
+
+    describe("read watch group list", () => {
+        let otherUser: TestUser
+        const newTestWgsAmount = 30
+        // watchgroup from parent describe + arrlength - 2 allocated to otherUser
+        const mainUserWgTotal = 1 + newTestWgsAmount - 2;
+
+        beforeAll(async () => {
+            if (users[1] === undefined)
+                throw new Error("users[1] is undefined")
+            otherUser = users[1]
+
+            const tasks = []
+
+            tasks.push(
+                // main watchgroup invites otherUser
+                prisma.watchGroupUser.create({ data: {
+                    watchGroupId: watchgroup.id,
+                    userId: otherUser.details.id,
+                    accepted: false
+                }})
+            )
+
+            // oxlint-disable-next-line unicorn/no-new-array
+            const arr = new Array(30).fill(0);
+            tasks.push(
+                prisma.$transaction(async tx => {
+                    const wgs = await tx.watchGroup.createManyAndReturn({
+                        data: arr.map(() => { 
+                            return { name: "" } 
+                        })
+                    })
+                    await tx.watchGroupUser.createMany({ 
+                        data: wgs.map((wg, i) => {
+                            return {
+                                watchGroupId: wg.id,
+                                accepted: true,
+                                userId: i < wgs.length - 2 ? 
+                                    users[0]?.details.id as number :
+                                    otherUser.details.id
+                            } satisfies WatchGroupUserCreateManyArgs["data"]
+                        }
+                    )})
+                })
+            )
+            await Promise.all(tasks)
+        })
+
+        afterAll(async () => {
+            await prisma.watchGroupUser.delete({ where: {
+                watchGroupId_userId: {
+                    watchGroupId: watchgroup.id,
+                    userId: otherUser.details.id
+                }
+            }})
+            await prisma.watchGroup.deleteMany({ where: {id: {not: watchgroup.id}}})
+        })
+
+        test("get all accepted watch group", async () => {
+            const resList = await Promise.all([
+                users[0]?.agent.get("/v1/watchgroups"),
+                otherUser.agent.get("/v1/watchgroups")
+            ])
+            resList.forEach(r => expect(r?.status).toBe(200))
+            expect(resList[0]?.body.data.length).toBe(15)
+            expect(resList[1].body.data.length).toBe(2)
+            
+            // pagination
+            const res = await users[0]?.agent.get(`/v1/watchgroups?lastId=${resList[0]?.body.data.at(-1).id}`)
+            expect(res?.status).toBe(200)
+            expect(res?.body.data.length).toBe(mainUserWgTotal - 15)
+        })
+
+        test("get all watch group invites", async () => {
+            const mainUserPendingTotal = mainUserWgTotal - 1 // not including watchgroup.id
+            await prisma.watchGroupUser.updateMany({ 
+                where: { 
+                    userId: users[0]?.details.id as number, 
+                    watchGroupId: {not: watchgroup.id} 
+                },
+                data: { accepted: false }
+            })
+
+            const resList = await Promise.all([
+                users[0]?.agent.get("/v1/watchgroups?type=pending"),
+                otherUser.agent.get("/v1/watchgroups?type=pending")
+            ])
+            resList.forEach(r => expect(r?.status).toBe(200))
+            expect(resList[0]?.body.data.length).toBe(15)
+            expect(resList[1].body.data.length).toBe(1)
+            
+            // pagination
+            const res = await users[0]?.agent.get(`/v1/watchgroups?lastId=${resList[0]?.body.data.at(-1).id}&type=pending`)
+            expect(res?.status).toBe(200)
+            expect(res?.body.data.length).toBe(mainUserPendingTotal - 15)
+
+            await prisma.watchGroupUser.updateMany({ 
+                where: { 
+                    userId: users[0]?.details.id as number, 
+                    watchGroupId: {not: watchgroup.id} 
+                },
+                data: { accepted: true }
+            })
+        })
+    })
+
+    
 
     test("admin adds other users", async () => {
         const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/users`)

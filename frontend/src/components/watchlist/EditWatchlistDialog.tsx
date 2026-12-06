@@ -6,7 +6,7 @@ import styles from "./EditWatchlistDialog.module.css"
 import DeleteWatchlistConfirmationDialog from "./DeleteWatchlistConfirmationDialog";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import handleUpdateWatchlist from "../../features/watchlist/handlers/handleUpdateWatchlist";
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 
 interface Props {

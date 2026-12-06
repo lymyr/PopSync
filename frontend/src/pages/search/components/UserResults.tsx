@@ -1,11 +1,11 @@
 import { useContext, useEffect } from "react"
 import type { SearchState } from "../SearchResults"
-import authFetch from "../../../features/auth/utils/authFetch"
-import removeNullType from "../../../features/auth/utils/removeNullType"
+import removeNullType from "../../../features/generic/utils/removeNullType"
 import UserContext from "../../../features/auth/contexts/UserContext"
 import { Link } from "react-router"
 import styles from "./UserResults.module.css"
 import SectionText from "../../../components/SectionText"
+import fetchSearchUser from "../../../features/search/utils/fetchSearchUser"
 
 export interface UserSearchResult {
     type: "user";
@@ -47,16 +47,14 @@ export default function UserResults({
                 ])
                 if (searchState.lastUserId !== null)
                     searchParams.append("lastId", searchState.lastUserId.toString())
-                const res = await authFetch(`/v1/users?${searchParams.toString()}`, setUser, {signal: controller.signal})
-                if (res.ok) {
-                    const json = await res.json() as {data: UserSearchResult[]}
+                const res = await fetchSearchUser(searchParams, setUser, {signal: controller.signal})
+                if (res !== undefined) {
                     setSearchState({
                         ...searchState,
-                        // match this with 'take' within userController
-                        canFetch: json.data.length < 10 ? false : true,
+                        canFetch: res.canFetch,
                         results: [
                             ...searchState.lastUserId !== null ? searchState.results : [], 
-                            ...json.data.map(u => {return {...u, type: "user"}})
+                            ...res.data.map(u => {return {...u, type: "user"}})
                         ] as UserSearchResult[]
                     })
                 }

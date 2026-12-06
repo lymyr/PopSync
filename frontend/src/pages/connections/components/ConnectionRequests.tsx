@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import authFetch from "../../../features/auth/utils/authFetch";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import SectionText from "../../../components/SectionText";
 import ConnectionCard from "./ConnectionCard";

@@ -1,4 +1,4 @@
-import { body, param } from "express-validator"
+import { body, param, query } from "express-validator"
 import Validation from "./Validation.ts"
 import { prisma } from "../../lib/prisma.ts"
 import type { Request } from "express"
@@ -12,6 +12,9 @@ export interface WatchgroupBodyType {
 }
 
 export default class WatchgroupValidation extends Validation {
+    static lastId = query("lastId").if(val => val !== undefined).isInt()
+    static type = query("type").if(val => val !== undefined).isString().custom((val: string) => val.toLowerCase() == "pending").withMessage("expected type to be 'pending'")
+
     static name = body("name").isString().trim()
 
     static members = body("members").isArray().if(arr => arr.length > 0)

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import Dialog from "../../../components/Dialog";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import styles from "./EditProfileDialog.module.css"
 import UserContext from "../../../features/auth/contexts/UserContext";
 import type { ProfileState } from "./ProfileInfo";

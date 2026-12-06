@@ -3,7 +3,7 @@ import styles from "./AccountManagement.module.css"
 import DeleteAccountDialog from "./DeleteAccountDialog"
 import handleLogout from "../../../features/auth/handlers/handleLogout"
 import UserContext from "../../../features/auth/contexts/UserContext"
-import removeNullType from "../../../features/auth/utils/removeNullType"
+import removeNullType from "../../../features/generic/utils/removeNullType"
 
 export default function AccountManagement() {
     const deleteAccDialogRef = useRef<HTMLDialogElement>(null)

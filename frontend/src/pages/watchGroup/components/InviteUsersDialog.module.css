@@ -1,0 +1,46 @@
+.container {
+    padding: var(--inline-space);
+    padding-top: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.container h3 {
+    margin-bottom: 8px;
+}
+
+.userListContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 600px;
+    max-height: 400px;
+    overflow-y: scroll;
+}
+
+.userList,
+.userDetails {
+    display: flex;
+    align-items: center;
+}
+
+.userList {
+    gap: 12px;
+    padding: 8px;
+}
+
+.userDetails {
+    gap: 8px;
+    width: 100%;
+}
+
+/* sync with Dialog.tsx */
+@media screen and (max-width: 800px) {
+    .userListContainer {
+        min-width: 0px;
+        max-height: 75vh;
+    }
+}

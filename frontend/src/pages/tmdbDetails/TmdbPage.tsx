@@ -3,7 +3,7 @@ import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import HeaderSection from "../../components/HeaderSection";
 import { useParams } from "react-router";
 import authFetch from "../../features/auth/utils/authFetch";
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 import SectionText from "../../components/SectionText";
 import type { SeriesDetails as SeriesDetailsType } from "../../types/tmdb/Series";

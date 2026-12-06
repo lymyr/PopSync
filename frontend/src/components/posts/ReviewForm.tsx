@@ -1,7 +1,7 @@
 import { useContext, useState } from "react"
 import styles from "./ReviewForm.module.css"
 import AdaptiveTextArea from "../AdaptiveTextArea"
-import removeNullType from "../../features/auth/utils/removeNullType"
+import removeNullType from "../../features/generic/utils/removeNullType"
 import UserContext from "../../features/auth/contexts/UserContext"
 
 export default function ReviewForm() {

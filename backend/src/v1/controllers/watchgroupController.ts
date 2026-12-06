@@ -3,6 +3,8 @@ import { prisma } from "../../lib/prisma.ts";
 import type { WatchgroupBodyType } from "../../middleware/validation/WatchgroupValidation.ts";
 import addMedia from "../../services/watchgroup/addMedia.ts";
 import compareWatchlist from "../../services/watchlist/compareWatchlist.ts";
+import type { WatchGroupFindManyArgs } from "../../../generated/prisma/models.ts";
+import type { DefaultArgs } from "@prisma/client/runtime/client";
 
 export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>, res: Response) {
     const data = await prisma.watchGroup.create({
@@ -20,6 +22,31 @@ export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>,
         }
     })
     res.status(201).json({ data })
+}
+
+export async function getWatchGroups(req: Request<{}, {}, {}, {lastId?: string, type?: "pending"}>, res: Response) {
+    let query: WatchGroupFindManyArgs<DefaultArgs> = {
+        where: {
+            users: {
+                some: { 
+                    userId: req.user?.id as number,
+                    accepted: req.query.type === "pending" ? false : true
+                }
+            }
+        },
+        orderBy: {id: "desc"},
+        take: 15
+    }
+    if (req.query.lastId)
+        query = {
+            ...query,
+            skip: 1,
+            cursor: { id: Number(req.query.lastId) }
+        }
+    
+    const data = await prisma.watchGroup.findMany(query);
+
+    res.json({data})
 }
 
 export async function acceptWatchgroupInvite(req: Request<{id: number}>, res: Response) {

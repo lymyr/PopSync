@@ -1,5 +1,5 @@
 import { useContext, useRef, useState } from "react"
-import removeNullType from "../../../features/auth/utils/removeNullType"
+import removeNullType from "../../../features/generic/utils/removeNullType"
 import handleAddWatchlist from "../../../features/watchlist/handlers/handleAddWatchlist"
 import type { TypedMovie, TypedSeries } from "../TmdbPage"
 import styles from "./WatchlistBtns.module.css"

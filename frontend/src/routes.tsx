@@ -12,6 +12,7 @@ import App from "./App";
 import PageContainer from "./components/layout/PageContainer";
 import FormContainer from "./components/layout/FormContainer";
 import TmdbDetails from "./pages/tmdbDetails/TmdbPage";
+import InviteUsersDialog from "./pages/watchGroup/components/InviteUsersDialog";
 
 const routes: RouteObject[] = [
     {
@@ -49,7 +50,13 @@ const routes: RouteObject[] = [
                     },
                     {
                         path: "/watch-group",
-                        element: <WatchGroup />
+                        element: <WatchGroup />,
+                        children: [
+                            {
+                                path: "/watch-group/create",
+                                element: <InviteUsersDialog />
+                            }
+                        ]
                     },
                     {
                         path: "/search/:filter",

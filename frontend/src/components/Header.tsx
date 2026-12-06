@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import BrandLogo from "./BrandLogo";
 import styles from "./Header.module.css"
 import { useContext, useRef, useState } from "react";
-import removeNullType from "../features/auth/utils/removeNullType";
+import removeNullType from "../features/generic/utils/removeNullType";
 import UserContext from "../features/auth/contexts/UserContext";
 
 export interface SearchData {
@@ -79,7 +79,7 @@ export default function Header() {
                     </form>
                 </div>
                 <nav>
-                    <ul>
+                    <ul className="list-reset">
                         <li className={ !path ? styles.selected : undefined }>
                             <Link to="/">
                                 <div>

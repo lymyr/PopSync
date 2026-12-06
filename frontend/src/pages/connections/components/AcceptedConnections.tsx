@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
-import HeaderSection from "../../../components/HeaderSection";
 import SectionText from "../../../components/SectionText";
-import removeNullType from "../../../features/auth/utils/removeNullType";
+import removeNullType from "../../../features/generic/utils/removeNullType";
 import ConnectionCard from "./ConnectionCard";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";

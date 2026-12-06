@@ -3,7 +3,7 @@ import styles from "./Login.module.css"
 import { useContext, useEffect, useState } from "react";
 import handleLogin from "../../features/auth/handlers/handleLogin";
 import UserContext from "../../features/auth/contexts/UserContext";
-import removeNullType from "../../features/auth/utils/removeNullType";
+import removeNullType from "../../features/generic/utils/removeNullType";
 
 export default function Login() {
     const [formData, setFormData] = useState({
