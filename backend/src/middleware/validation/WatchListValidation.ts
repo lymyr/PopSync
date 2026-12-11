@@ -3,10 +3,11 @@ import Validation from "./Validation.ts";
 import { prisma } from "../../lib/prisma.ts";
 import type { Request } from "express";
 import { UserValidation } from "./UserValidation.ts";
+import type { WatchStatus } from "../../../generated/prisma/enums.ts";
 
 export interface BodyPayload {
     id: number;
-    hasWatched: boolean;
+    status: WatchStatus;
     rating: number | null;
 }
 
@@ -42,9 +43,24 @@ export default class WatchListValidation extends Validation {
             }
         })
 
-    static statusPayload = body("hasWatched").exists().withMessage("missing hasWatched in payload")
-        .isBoolean().withMessage("hasWatched should be a boolean").toBoolean()
-    
+    static statusPayload = body("status").exists().withMessage("missing status in payload").isString().toUpperCase()
+        .custom((status: string) => {
+            switch(status) {
+                case "PLANNED" satisfies WatchStatus:
+                case "IN_PROGRESS" satisfies WatchStatus:
+                case "WATCHED" satisfies WatchStatus:
+                case "DROPPED" satisfies WatchStatus:
+                    return true
+                default:
+                    return false
+            }
+        }).withMessage("Invalid status. Expected 'planned', 'in_progress', 'watched', or 'dropped'")
+        .custom((status: WatchStatus, meta) => {
+            const req = meta.req as Request
+            if (status == "PLANNED" && req.body.rating !== null)
+                return false
+            return true
+        }).withMessage("You cannot set rating if you haven't watched the show")
     static isOwner = UserValidation.userId().bail().custom((userId, meta) => {
         const req = meta.req as Request
         if (userId !== req.user?.id) {
@@ -65,12 +81,12 @@ export default class WatchListValidation extends Validation {
                     {
                         senderId: userId,
                         receiverId: id,
-                        status: "accepted"
+                        status: "ACCEPTED"
                     },
                     {
                         senderId: id,
                         receiverId: userId,
-                        status: "accepted"
+                        status: "ACCEPTED"
                     }
                 ]
             }

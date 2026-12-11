@@ -4,7 +4,7 @@ import type { Movie, Series, User, WatchListMovie, WatchListSeries } from "../..
 // adjust pick to match selects in raw prisma query
 type UsersWatchlistType =
     Pick<WatchListMovie | WatchListSeries, 
-        "hasWatched" | "rating" | "dateAdded" | "dateUpdated"
+        "status" | "rating" | "dateAdded" | "dateUpdated"
     > | 
     Pick<User, 
         "id" | "username" | "pfpPath"
@@ -76,11 +76,11 @@ class RawQueries {
                                 'username', u.username,
                                 'pfpPath', u.pfp_path,
                                 'rating', inner_wlm.rating,
-                                'hasWatched', inner_wlm.has_watched,
+                                'status', inner_wlm.status,
                                 'dateAdded', inner_wlm.date_added,
                                 'dateUpdated', inner_wlm.date_updated
                             )
-                            ORDER BY inner_wlm.rating DESC, inner_wlm.has_watched, u.username
+                            ORDER BY inner_wlm.rating DESC, u.username
                         )
                     ) FROM "user" as u
                     LEFT JOIN watchlist_movie AS inner_wlm ON
@@ -142,11 +142,11 @@ class RawQueries {
                                 'username', u.username,
                                 'pfpPath', u.pfp_path,
                                 'rating', inner_wls.rating,
-                                'hasWatched', inner_wls.has_watched,
+                                'status', inner_wls.status,
                                 'dateAdded', inner_wls.date_added,
                                 'dateUpdated', inner_wls.date_updated
                             )
-                            ORDER BY inner_wls.rating DESC, inner_wls.has_watched, u.username
+                            ORDER BY inner_wls.rating DESC, u.username
                         )
                     ) FROM "user" as u
                     LEFT JOIN watchlist_series AS inner_wls ON

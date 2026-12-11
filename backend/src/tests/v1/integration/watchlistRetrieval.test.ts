@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts"
 import { prisma } from "../../../lib/prisma.ts"
-import type { Movie, Series } from "../../../../generated/prisma/client.ts"
+import type { Movie, Series, WatchStatus } from "../../../../generated/prisma/client.ts"
 import type { JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts"
 
 let users: TestUser[]
@@ -60,7 +60,7 @@ beforeAll(async () => {
 
     interface watchlist {
         userId: number;
-        hasWatched: boolean;
+        status: WatchStatus;
         rating: number;
     }
 
@@ -76,7 +76,7 @@ beforeAll(async () => {
                 watchlistMovieTasks.push({
                     userId: user.details.id,
                     movieId: movie.id,
-                    hasWatched: false,
+                    status: "DROPPED",
                     rating: uI+1,
                 })
         })
@@ -90,7 +90,7 @@ beforeAll(async () => {
                 watchlistSeriesTask.push({
                     userId: user.details.id,
                     seriesId: s.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: uI+1,
                 })
         })
@@ -101,12 +101,12 @@ beforeAll(async () => {
             {
                 senderId: currentUserId,
                 receiverId: friendId,
-                status: "accepted"
+                status: "ACCEPTED"
             },
             {
                 senderId: currentUserId,
                 receiverId: pendingId,
-                status: "pending"
+                status: "PENDING"
             },
         ]}),
 
@@ -195,3 +195,5 @@ test("search by title", async () => {
     expect(resMovie?.body.data.movies).toHaveLength(1)
     expect(resMovie?.body.data.movies[0].originalTitle).toBe(`quotes "all day" 20 original`)
 })
+
+test.todo("status filter")

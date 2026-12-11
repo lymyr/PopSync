@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts";
-import type { Movie, Series, WatchGroup } from "../../../../generated/prisma/client.ts";
+import type { Movie, Series, WatchGroup, WatchStatus } from "../../../../generated/prisma/client.ts";
 import { type JsonValue, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
@@ -64,7 +64,7 @@ beforeAll(async () => {
 
     interface watchlist {
         userId: number;
-        hasWatched: boolean;
+        status: WatchStatus;
         rating: number;
     }
 
@@ -78,7 +78,7 @@ beforeAll(async () => {
                 watchlistMovieTasks.push({
                     userId: user.details.id,
                     movieId: movie.id,
-                    hasWatched: false,
+                    status: "IN_PROGRESS",
                     rating: uI+1,
                 })
         })
@@ -92,7 +92,7 @@ beforeAll(async () => {
                 watchlistSeriesTask.push({
                     userId: user.details.id,
                     seriesId: series.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: uI+1,
                 })
         })
@@ -103,12 +103,12 @@ beforeAll(async () => {
             {
                 senderId: currentUserId,
                 receiverId: friendId,
-                status: "accepted"
+                status: "ACCEPTED"
             },
             {
                 senderId: currentUserId,
                 receiverId: pendingId,
-                status: "pending"
+                status: "PENDING"
             },
         ]}),
 

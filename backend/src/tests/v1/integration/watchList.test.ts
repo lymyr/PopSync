@@ -6,6 +6,13 @@ import { prisma } from "../../../lib/prisma.ts";
 import generateMockId from "../../utils/generateMockId.ts";
 import request  from "supertest";
 import app from "../../../app.ts";
+import { WatchStatus } from "../../../../generated/prisma/enums.ts";
+
+type TypedPayload = {
+    id: number
+    status: WatchStatus
+    rating: null | number
+}
 
 let user: TestUser;
 let otherUser: TestUser;
@@ -41,7 +48,11 @@ test("unauthorized endpoint check", async () => {
     expect(res.status).toBe(401)
 })
 
-test.todo("watchlist search")
+describe.todo("watchlist reads", () => {
+    test.todo("watchlist search")
+    test.todo("watchlist filter")
+})
+
 
 describe("movies", () => {
     afterEach(async () => {
@@ -49,7 +60,17 @@ describe("movies", () => {
     })
 
     describe("bad payload tests", () => {
-        test("missing hasWatched", async () => {
+        test("planned status with rating", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
+                .send({
+                    id: TmdbMockPayloads.movieDetails.id,
+                    status: "PLANNED",
+                    rating: 9
+                } satisfies TypedPayload)
+            expect(res.status).toBe(400)
+        })
+
+        test("missing status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
@@ -58,11 +79,11 @@ describe("movies", () => {
             expect(res.status).toBe(400)
         })
 
-        test("invalid hasWatched", async () => {
+        test("invalid status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: "watched",
+                    status: "watcheda",
                     rating: 8
                 })
             expect(res.status).toBe(400)
@@ -72,8 +93,8 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false
-                })
+                    status: "WATCHED"
+                } satisfies {id: number; status: WatchStatus})
             expect(res.status).toBe(400)
         })
 
@@ -81,7 +102,7 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: -1
                 })
             expect(res.status).toBe(400)
@@ -91,7 +112,7 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: 10.0000001
                 })
             expect(res.status).toBe(400)
@@ -101,7 +122,7 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: "one"
                 })
             expect(res.status).toBe(400)
@@ -109,11 +130,11 @@ describe("movies", () => {
     })
 
     describe("valid endpoints", () => {
-        test("adds existing movie record to watchlist", async () => {
+        test("adds with WATCHED status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "waTchEd",
                     rating: 0
                 })
             const watchlist = await prisma.watchListMovie.findFirst({
@@ -122,18 +143,71 @@ describe("movies", () => {
                     movieId: TmdbMockPayloads.movieDetails.id
                 }
             })
-
             expect(res.status).toBe(201)
             expect(watchlist?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
             expect(watchlist?.userId).toBe(user.details.id)
         })
+
+        test("adds with IN_PROGRESS status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
+                .send({
+                    id: TmdbMockPayloads.movieDetails.id,
+                    status: "in_progRess",
+                    rating: null
+                })
+            const watchlist = await prisma.watchListMovie.findFirst({
+                where: {
+                    userId: user.details.id,
+                    movieId: TmdbMockPayloads.movieDetails.id
+                }
+            })
+            expect(res.status).toBe(201)
+            expect(watchlist?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with PLANNED status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
+                .send({
+                    id: TmdbMockPayloads.movieDetails.id,
+                    status: "PlannEd",
+                    rating: null
+                })
+            const watchlist = await prisma.watchListMovie.findFirst({
+                where: {
+                    userId: user.details.id,
+                    movieId: TmdbMockPayloads.movieDetails.id
+                }
+            })
+            expect(res.status).toBe(201)
+            expect(watchlist?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with DROPPED status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
+                .send({
+                    id: TmdbMockPayloads.movieDetails.id,
+                    status: "droppeD",
+                    rating: 0
+                })
+            const watchlist = await prisma.watchListMovie.findFirst({
+                where: {
+                    userId: user.details.id,
+                    movieId: TmdbMockPayloads.movieDetails.id
+                }
+            })
+            expect(res.status).toBe(201)
+            expect(watchlist?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })        
 
         describe("update and delete", () => {
             beforeEach(async () => {
                 await prisma.watchListMovie.create({data: {
                     userId: user.details.id,
                     movieId: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "PLANNED",
                     rating: null
                 }})
             }) 
@@ -141,9 +215,9 @@ describe("movies", () => {
             test("update watchlist", async () => {
                 await user.agent.put(`/v1/users/${user.details.id}/watchlist/movies/${TmdbMockPayloads.movieDetails.id}`)
                     .send({
-                        hasWatched: true,
+                        status: "WATCHED",
                         rating: 10
-                    })
+                    } satisfies {status: WatchStatus, rating: number})
 
                 const updatedWatchlist = await prisma.watchListMovie.findFirst({
                     where: {
@@ -151,14 +225,14 @@ describe("movies", () => {
                         movieId: TmdbMockPayloads.movieDetails.id
                     }
                 })
-                expect(updatedWatchlist?.hasWatched).toBe(true)
+                expect(updatedWatchlist?.status).toBe("WATCHED")
                 expect(updatedWatchlist?.rating).toBeCloseTo(10, 4)
             })
 
             test("update watchlist with decimal input, rounded off to the nearest 4th decimal digit", async () => {
                 await user.agent.put(`/v1/users/${user.details.id}/watchlist/movies/${TmdbMockPayloads.movieDetails.id}`)
                     .send({
-                        hasWatched: true,
+                        status: "IN_PROGRESS",
                         rating: "9.32545756"
                     })
                 const updatedWatchlist = await prisma.watchListMovie.findFirst({
@@ -190,7 +264,7 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${otherUser.details.id}/watchlist/movies`)
                 .send({
                     id: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: 0
                 })
             expect(res.status).toBe(403)
@@ -201,7 +275,7 @@ describe("movies", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`)
                 .send({
                     id: mockId,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: 7
                 })
             const watchlist = await prisma.watchListMovie.findFirst({
@@ -220,7 +294,7 @@ describe("movies", () => {
                 await prisma.watchListMovie.create({data: {
                     userId: otherUser.details.id,
                     movieId: TmdbMockPayloads.movieDetails.id,
-                    hasWatched: false,
+                    status: "PLANNED",
                     rating: null
                 }})
             })
@@ -228,7 +302,7 @@ describe("movies", () => {
             test("update watchlist", async () => {
                 const res = await user.agent.put(`/v1/users/${otherUser.details.id}/watchlist/movies/${TmdbMockPayloads.movieDetails.id}`)
                     .send({
-                        hasWatched: true,
+                        status: "DROPPED",
                         rating: 10
                     })
                 expect(res.status).toBe(403)
@@ -248,7 +322,7 @@ describe("series", () => {
     })
 
     describe("bad payload tests", () => {
-        test("missing hasWatched", async () => {
+        test("missing status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
@@ -257,11 +331,11 @@ describe("series", () => {
             expect(res.status).toBe(400)
         })
 
-        test("invalid hasWatched", async () => {
+        test("invalid status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: "watched",
+                    status: "drop",
                     rating: 8
                 })
             expect(res.status).toBe(400)
@@ -271,8 +345,8 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false
-                })
+                    status: "WATCHED"
+                } satisfies {id: number; status: WatchStatus})
             expect(res.status).toBe(400)
         })
 
@@ -280,7 +354,7 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: -1
                 })
             expect(res.status).toBe(400)
@@ -290,7 +364,7 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: 10.0000001
                 })
             expect(res.status).toBe(400)
@@ -300,7 +374,7 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: "one"
                 })
             expect(res.status).toBe(400)
@@ -308,11 +382,87 @@ describe("series", () => {
     })
 
     describe("valid endpoints", () => {
-        test("adds existing series record to watchlist", async () => {
+        test("adds with WATCHED status", async () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "WATcHED",
+                    rating: 2
+                })
+            const watchlist = await prisma.watchListSeries.findFirst({
+                where: {
+                    userId: user.details.id,
+                    seriesId: TmdbMockPayloads.seriesDetails.id
+                }
+            })
+
+            expect(res.status).toBe(201)
+            expect(watchlist?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with IN_PROGRESS status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
+                .send({
+                    id: TmdbMockPayloads.seriesDetails.id,
+                    status: "iN_pRogrEsS",
+                    rating: null
+                })
+            const watchlist = await prisma.watchListSeries.findFirst({
+                where: {
+                    userId: user.details.id,
+                    seriesId: TmdbMockPayloads.seriesDetails.id
+                }
+            })
+
+            expect(res.status).toBe(201)
+            expect(watchlist?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with DROPPED status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
+                .send({
+                    id: TmdbMockPayloads.seriesDetails.id,
+                    status: "DroppEd",
+                    rating: null
+                })
+            const watchlist = await prisma.watchListSeries.findFirst({
+                where: {
+                    userId: user.details.id,
+                    seriesId: TmdbMockPayloads.seriesDetails.id
+                }
+            })
+
+            expect(res.status).toBe(201)
+            expect(watchlist?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with PLANNED status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
+                .send({
+                    id: TmdbMockPayloads.seriesDetails.id,
+                    status: "plAnnEd",
+                    rating: null
+                })
+            const watchlist = await prisma.watchListSeries.findFirst({
+                where: {
+                    userId: user.details.id,
+                    seriesId: TmdbMockPayloads.seriesDetails.id
+                }
+            })
+
+            expect(res.status).toBe(201)
+            expect(watchlist?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
+            expect(watchlist?.userId).toBe(user.details.id)
+        })
+
+        test("adds with WATCHED status", async () => {
+            const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
+                .send({
+                    id: TmdbMockPayloads.seriesDetails.id,
+                    status: "iN_pRogrEsS",
                     rating: null
                 })
             const watchlist = await prisma.watchListSeries.findFirst({
@@ -332,7 +482,7 @@ describe("series", () => {
                 await prisma.watchListSeries.create({data: {
                     userId: user.details.id,
                     seriesId: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "PLANNED",
                     rating: null
                 }})
             })
@@ -340,7 +490,7 @@ describe("series", () => {
             test("update watchlist", async () => {
                 const res = await user.agent.put(`/v1/users/${user.details.id}/watchlist/series/${TmdbMockPayloads.seriesDetails.id}`)
                     .send({
-                        hasWatched: true,
+                        status: "watChed",
                         rating: 5
                     })
                 expect(res.status).toBe(200)
@@ -351,14 +501,14 @@ describe("series", () => {
                         seriesId: TmdbMockPayloads.seriesDetails.id
                     }
                 })
-                expect(updatedWatchlist?.hasWatched).toBe(true)
+                expect(updatedWatchlist?.status).toBe("WATCHED")
                 expect(updatedWatchlist?.rating).toBeCloseTo(5, 4)
             })
 
             test("update watchlist with decimal input, rounded off to the nearest 4th decimal digit", async () => {
                 await user.agent.put(`/v1/users/${user.details.id}/watchlist/series/${TmdbMockPayloads.seriesDetails.id}`)
                     .send({
-                        hasWatched: true,
+                        status: "IN_progRess",
                         rating: "0.12732"
                     })
                 const updatedWatchlist = await prisma.watchListSeries.findFirst({
@@ -397,7 +547,7 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${otherUser.details.id}/watchlist/series`)
                 .send({
                     id: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "WATCHED",
                     rating: 0
                 })
             expect(res.status).toBe(403)
@@ -408,7 +558,7 @@ describe("series", () => {
             const res = await user.agent.post(`/v1/users/${user.details.id}/watchlist/series`)
                 .send({
                     id: mockId,
-                    hasWatched: false,
+                    status: "IN_PROGRESS",
                     rating: null
                 })
             const watchlist = await prisma.watchListSeries.findFirst({
@@ -427,14 +577,14 @@ describe("series", () => {
                 await prisma.watchListSeries.create({data: {
                     userId: otherUser.details.id,
                     seriesId: TmdbMockPayloads.seriesDetails.id,
-                    hasWatched: false,
+                    status: "PLANNED",
                     rating: null
                 }})
             })
 
             test("update watchlist", async () => {
                 const res = await user.agent.put(`/v1/users/${otherUser.details.id}/watchlist/series/${TmdbMockPayloads.seriesDetails.id}`)
-                    .send({ hasWatched: true, rating: 10 })
+                    .send({ status: "WATCHED", rating: 10 })
                 expect(res.status).toBe(403)
             })
             test("remove watchlist", async () => {

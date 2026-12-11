@@ -18,7 +18,7 @@ export async function addToMovieWatchList(req: Request<{}, {}, BodyPayload>, res
         data: {
             userId,
             movieId: req.body.id,
-            hasWatched: req.body.hasWatched,
+            status: req.body.status,
             rating: req.body.rating
         }
     })
@@ -35,7 +35,7 @@ export async function updateMovieWatchList(req: Request<{movieId: number}, {}, O
             }
         },
         data: {
-            hasWatched: req.body.hasWatched,
+            status: req.body.status,
             rating: req.body.rating
         }
     })
@@ -63,7 +63,7 @@ export async function addToSeriesWatchList(req: Request<{}, {}, BodyPayload>, re
         data: {
             userId,
             seriesId: req.body.id,
-            hasWatched: req.body.hasWatched
+            status: req.body.status
         }
     })
     res.sendStatus(201)
@@ -81,7 +81,7 @@ export async function updateSeriesWatchList(req: Request<{seriesId: number}, {},
             }
         },
         data: {
-            hasWatched: req.body.hasWatched,
+            status: req.body.status,
             rating: req.body.rating
         }
     })

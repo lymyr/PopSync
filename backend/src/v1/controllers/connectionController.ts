@@ -13,7 +13,7 @@ export async function getAcceptedConnections(req: Request<{id: number}>, res: Re
                     ]
                 },
                 {
-                    status: "accepted"
+                    status: "ACCEPTED"
                 }
             ]
         },
@@ -46,7 +46,7 @@ export async function getConnectionRequests(req: Request, res: Response) {
         where: {
             AND: [
                 {receiverId: req.user?.id as number},
-                {status: "pending"}
+                {status: "PENDING"}
             ]
         },
         select: {
@@ -93,10 +93,10 @@ export async function acceptConnection(req: Request<{id: number}>, res: Response
                 senderId: req.params.id,
                 receiverId: actingUserId,
             },
-            status: "pending"
+            status: "PENDING"
         },
         data: {
-            status: "accepted"
+            status: "ACCEPTED"
         }
     })
     res.sendStatus(200)

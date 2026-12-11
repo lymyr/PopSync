@@ -7,7 +7,7 @@ import generateMockId from "../../utils/generateMockId.ts";
 import tmdb from "../../../lib/tmdb.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import type { Response } from "supertest";
-import type { User } from "../../../../generated/prisma/client.ts";
+import type { User, WatchStatus } from "../../../../generated/prisma/client.ts";
 import { v2, type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary";
 import * as cloudinary from "../../../lib/cloudinary.ts";
 import * as getPfpPathMeta from "../../../utils/getPfpPathMeta.ts";
@@ -141,7 +141,7 @@ describe("get user details", () => {
             data: {
                 senderId: otherUser.id,
                 receiverId: currentUser.details.id,
-                status: "accepted"
+                status: "ACCEPTED"
             }
         })
         const res = await currentUser.agent.get(`/v1/users/${otherUser.id}`)
@@ -161,6 +161,12 @@ describe("account deletion", () => {
     let undeletedUser: TestUser
     let undeletedReview: Response
     beforeAll(async () => {
+        type TypedPayload = {
+            id: number
+            status: WatchStatus
+            rating: string
+        }
+
         cloudinaryDeleteMock.mockResolvedValue({result: "ok"})
         undeletedUser = (await testUserGen(1, "undeleted"))[0] as TestUser
         vi.spyOn(Object.getPrototypeOf(tmdb.movies), "details").mockResolvedValue(TmdbMockPayloads.movieDetails)
@@ -168,9 +174,9 @@ describe("account deletion", () => {
         await undeletedUser.agent.post(`/v1/users/${undeletedUser.details.id}/watchlist/movies`)
             .send({
                 id: TmdbMockPayloads.movieDetails.id,
-                hasWatched: true,
+                status: "IN_PROGRESS",
                 rating: "7"
-            })
+            } satisfies TypedPayload)
         undeletedReview = await undeletedUser.agent.post(`/v1/reviews`).send({
             movieId: TmdbMockPayloads.movieDetails.id,
             seriesId: null,

@@ -4,7 +4,7 @@ import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import tmdb from "../../../lib/tmdb.ts";
 import generateMockId from "../../utils/generateMockId.ts";
-import type { Review } from "../../../../generated/prisma/client.ts";
+import type { Review, WatchStatus } from "../../../../generated/prisma/client.ts";
 
 let user: TestUser
 beforeAll(async () => {
@@ -44,7 +44,7 @@ describe("series", () => {
         await prisma.watchListSeries.create({data: {
             userId: user.details.id,
             seriesId: TmdbMockPayloads.seriesDetails.id,
-            hasWatched: false,
+            status: "DROPPED",
             rating: initialWatchlistRating
         }})
     })
@@ -169,7 +169,7 @@ describe("movies", () => {
             movieId: TmdbMockPayloads.movieDetails.id,
             userId: user.details.id,
             rating: initialWatchlistRating,
-            hasWatched: true
+            status: "WATCHED"
         }})
     })
 
@@ -298,19 +298,25 @@ describe("auth, read, deletes", () => {
         friend = genUsers[0] as TestUser
         otherUser = genUsers[1] as TestUser
         
+        type TypedPayload = {
+            id: number
+            status: WatchStatus
+            rating: string
+        }
+
         // user watchlist has series and movies
         // friend and other user only have series in their watchlist
         const res = await Promise.all([
             user.agent.post(`/v1/users/${user.details.id}/watchlist/movies`).send({
                 id: TmdbMockPayloads.movieDetails.id,
-                hasWatched: false,
+                status: "IN_PROGRESS",
                 rating: "10"
-            }),
+            } satisfies TypedPayload),
             user.agent.post(`/v1/users/${user.details.id}/watchlist/series`).send({
                 id: TmdbMockPayloads.seriesDetails.id,
-                hasWatched: false,
+                status: "DROPPED",
                 rating: "10"
-            })
+            } satisfies TypedPayload)
                 .then(() => 
                     user.agent.post(`/v1/reviews`).send({
                         movieId: null,
@@ -322,9 +328,9 @@ describe("auth, read, deletes", () => {
                 ),
             friend.agent.post(`/v1/users/${friend.details.id}/watchlist/series`).send({
                 id: TmdbMockPayloads.seriesDetails.id,
-                hasWatched: false,
+                status: "WATCHED",
                 rating: "10"
-            })
+            } satisfies TypedPayload)
                 .then(() => 
                     friend.agent.post(`/v1/reviews`).send({
                         movieId: null,
@@ -336,7 +342,7 @@ describe("auth, read, deletes", () => {
                 ),
             otherUser.agent.post(`/v1/users/${otherUser.details.id}/watchlist/series`).send({
                 id: TmdbMockPayloads.seriesDetails.id,
-                hasWatched: false,
+                status: "watched",
                 rating: "10"
             })
                 .then(() => 

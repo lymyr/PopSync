@@ -52,7 +52,7 @@ model Connection {
   receiver    User             @relation(name: "receiver", fields: [receiverId], references: [id], onDelete: Cascade)
   dateAdded   DateTime         @default(now()) @map("date_added")
   dateUpdated DateTime         @updatedAt @map("date_updated")
-  status      ConnectionStatus @default(pending)
+  status      ConnectionStatus @default(PENDING)
 
   @@id(name: "connectionId", [senderId, receiverId])
   @@map("connection")
@@ -154,12 +154,12 @@ model Series {
 }
 
 model WatchListMovie {
-  userId     Int      @map("user_id")
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  movieId    Int      @map("movie_id")
-  movie      Movie    @relation(fields: [movieId], references: [id])
-  hasWatched Boolean  @default(false) @map("has_watched")
-  rating     Decimal? @db.Decimal(6, 4)
+  userId  Int         @map("user_id")
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movieId Int         @map("movie_id")
+  movie   Movie       @relation(fields: [movieId], references: [id])
+  status  WatchStatus @default(PLANNED)
+  rating  Decimal?    @db.Decimal(6, 4)
 
   dateAdded   DateTime @default(now()) @map("date_added")
   dateUpdated DateTime @updatedAt @map("date_updated")
@@ -169,12 +169,12 @@ model WatchListMovie {
 }
 
 model WatchListSeries {
-  userId     Int      @map("user_id")
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  seriesId   Int      @map("series_id")
-  series     Series   @relation(fields: [seriesId], references: [id])
-  hasWatched Boolean  @default(false) @map("has_watched")
-  rating     Decimal? @db.Decimal(6, 4)
+  userId     Int         @map("user_id")
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId   Int         @map("series_id")
+  series     Series      @relation(fields: [seriesId], references: [id])
+  status     WatchStatus @default(PLANNED)
+  rating     Decimal?    @db.Decimal(6, 4)
 
   dateAdded   DateTime @default(now()) @map("date_added")
   dateUpdated DateTime @updatedAt @map("date_updated")
@@ -206,10 +206,11 @@ model WatchGroupUser {
 }
 
 model WatchGroupMovie {
-  watchGroupId Int        @map("watch_group_id")
-  watchGroup   WatchGroup @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
-  movieId      Int        @map("movie_id")
-  movie        Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  watchGroupId Int         @map("watch_group_id")
+  watchGroup   WatchGroup  @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
+  movieId      Int         @map("movie_id")
+  movie        Movie       @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  status       WatchStatus @default(PLANNED)
 
   dateAdded   DateTime @default(now()) @map("date_added")
   dateUpdated DateTime @updatedAt @map("date_updated")
@@ -219,10 +220,11 @@ model WatchGroupMovie {
 }
 
 model WatchGroupSeries {
-  watchGroupId Int        @map("watch_group_id")
-  watchGroup   WatchGroup @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
-  seriesId     Int        @map("series_id")
-  series       Series     @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  watchGroupId Int         @map("watch_group_id")
+  watchGroup   WatchGroup  @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
+  seriesId     Int         @map("series_id")
+  series       Series      @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  status       WatchStatus @default(PLANNED)
 
   dateAdded   DateTime @default(now()) @map("date_added")
   dateUpdated DateTime @updatedAt @map("date_updated")
@@ -232,8 +234,17 @@ model WatchGroupSeries {
 }
 
 enum ConnectionStatus {
-  pending
-  accepted
+  PENDING  @map("pending")
+  ACCEPTED @map("accepted")
 
   @@map("connection_status")
+}
+
+enum WatchStatus {
+  PLANNED     @map("planned")
+  IN_PROGRESS @map("in_progress")
+  DROPPED     @map("dropped")
+  WATCHED     @map("watched")
+
+  @@map("watch_status")
 }

@@ -24,7 +24,7 @@ beforeAll(async () => {
         userId: poster.details.id,
         movieId,
         rating: 9,
-        hasWatched: true
+        status: "WATCHED"
     }})
     review = await prisma.review.create({data: {
         authorId: poster.details.id,
@@ -290,7 +290,7 @@ describe("comments", () => {
             await poster.agent.get(`/v1/media/series/${TmdbMockPayloads.seriesDetails.id}`)
             await poster.agent.post(`/v1/users/${poster.details.id}/watchlist/series`).send({
                 id: TmdbMockPayloads.seriesDetails.id,
-                hasWatched: true,
+                status: "WATCHED",
                 rating: "9"
             })
  

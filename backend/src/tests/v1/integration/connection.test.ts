@@ -57,7 +57,7 @@ describe("adding connections", () => {
         const res = await handleConnection(user1, user2, "add")
         const user = await prisma.user.findUnique({ where: {id: user1.details.id}, include: { sentConnection: true }})
         
-        const expectedStatus: ConnectionStatus = "pending"
+        const expectedStatus: ConnectionStatus = "PENDING"
         expect(res.status).toBe(201)
         expect(user?.sentConnection[0]?.senderId).toBe(user1.details.id)
         expect(user?.sentConnection[0]?.receiverId).toBe(user2.details.id)
@@ -69,7 +69,7 @@ describe("adding connections", () => {
         await handleConnection(user1, user2, "accept")
         const user = await prisma.user.findUnique({ where: {id: user1.details.id}, include: { sentConnection: true }})
 
-        const expectedStatus: ConnectionStatus = "pending"
+        const expectedStatus: ConnectionStatus = "PENDING"
         expect(user?.sentConnection[0]?.senderId).toBe(user1.details.id)
         expect(user?.sentConnection[0]?.receiverId).toBe(user2.details.id)
         expect(user?.sentConnection[0]?.status).toBe(expectedStatus)
@@ -106,7 +106,7 @@ describe("updating/accepting connections", () => {
         const res = await handleConnection(user2, user1, "accept")
         const user = await prisma.user.findUnique({ where: {id: user1.details.id}, include: { sentConnection: true }})
 
-        const expectedStatus: ConnectionStatus = "accepted"
+        const expectedStatus: ConnectionStatus = "ACCEPTED"
         expect(res.status).toBe(200)
         expect(user?.sentConnection[0]?.senderId).toBe(user1.details.id)
         expect(user?.sentConnection[0]?.receiverId).toBe(user2.details.id)
@@ -142,7 +142,7 @@ describe("read and delete connections", () => {
                 {
                     senderId: user1.details.id,
                     receiverId: user2.details.id,
-                    status: "accepted"
+                    status: "ACCEPTED"
                 }
             ]
         })

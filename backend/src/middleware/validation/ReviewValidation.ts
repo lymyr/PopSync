@@ -105,12 +105,12 @@ export default class ReviewValidation extends Validation {
                     {
                         senderId: userId,
                         receiverId: review.authorId,
-                        status: "accepted"
+                        status: "ACCEPTED"
                     },
                     {
                         senderId: review.authorId,
                         receiverId: userId,
-                        status: "accepted"
+                        status: "ACCEPTED"
                     }
                 ]
             }

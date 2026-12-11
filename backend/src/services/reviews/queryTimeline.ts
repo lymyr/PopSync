@@ -5,7 +5,7 @@ export default async function queryTimeline(viewerId: number, lastReviewId?: num
         return prisma.review.findMany({
             skip: 1,
             cursor: {
-                id: lastReviewId,
+                id: lastReviewId
             },
             take: 20,
             omit: {
@@ -20,30 +20,25 @@ export default async function queryTimeline(viewerId: number, lastReviewId?: num
                 }
             },
             where: {
-                AND: [
-                    { id: { gte: lastReviewId } },
-                    { OR: [ 
-                        {isPublic: true},
-                        { author: {
-                                OR: [
-                                    { sentConnection: {
-                                        some: {
-                                            receiverId: viewerId,
-                                            status: "accepted"
-                                        }
-                                    } },
-                                    { receivedConnection: {
-                                        some: {
-                                            senderId: viewerId,
-                                            status: "accepted"
-                                        }
-                                    } }
-                                ]
-                        }}
-                    ]}
+                OR: [ 
+                    {isPublic: true},
+                    { author: {
+                        OR: [
+                            { sentConnection: {
+                                some: {
+                                    receiverId: viewerId,
+                                    status: "ACCEPTED"
+                                }
+                            } },
+                            { receivedConnection: {
+                                some: {
+                                    senderId: viewerId,
+                                    status: "ACCEPTED"
+                                }
+                            } }
+                        ]
+                    }}
                 ]
-                
-                
             },
             orderBy: [
                 { dateUpdated: "desc" },
@@ -73,13 +68,13 @@ export default async function queryTimeline(viewerId: number, lastReviewId?: num
                             { sentConnection: {
                                 some: {
                                     receiverId: viewerId,
-                                    status: "accepted"
+                                    status: "ACCEPTED"
                                 }
                             }},
                             { receivedConnection: {
                                 some: {
                                     senderId: viewerId,
-                                    status: "accepted"
+                                    status: "ACCEPTED"
                                 }
                             }}
                         ]

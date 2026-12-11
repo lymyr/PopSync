@@ -47,7 +47,7 @@ describe("movies", () => {
                 userId: user.details.id,
                 movieId: TmdbMockPayloads.movieDetails.id,
                 rating: 7,
-                hasWatched: true
+                status: "WATCHED"
             }
         })
         const res = await getDetails("movies", TmdbMockPayloads.movieDetails.id)
@@ -55,7 +55,7 @@ describe("movies", () => {
         expect(res.status).toBe(200)
         expect(res.body.data.watchlist.movieId).toEqual(wl.movieId)
         expect(res.body.data.watchlist.rating).toBeCloseTo(Number(wl.rating), 4)
-        expect(res.body.data.watchlist.hasWatched).toEqual(wl.hasWatched)
+        expect(res.body.data.watchlist.status).toEqual(wl.status)
     })
 
     test("saves to db when checking a movie out", async () => {
@@ -96,7 +96,7 @@ describe("series", () => {
                 userId: user.details.id,
                 seriesId: TmdbMockPayloads.seriesDetails.id,
                 rating: 7,
-                hasWatched: true
+                status: "DROPPED"
             }
         })
         const res = await getDetails("series", TmdbMockPayloads.seriesDetails.id)
@@ -104,7 +104,7 @@ describe("series", () => {
         expect(res.status).toBe(200)
         expect(res.body.data.watchlist.seriesId).toEqual(wl.seriesId)
         expect(res.body.data.watchlist.rating).toBeCloseTo(Number(wl.rating), 4)
-        expect(res.body.data.watchlist.hasWatched).toEqual(wl.hasWatched)
+        expect(res.body.data.watchlist.status).toEqual(wl.status)
     })
 
     test("saves to db when checking a series out", async () => {

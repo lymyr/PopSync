@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts"
 import { prisma } from "../../../lib/prisma.ts"
-import { type Movie, type Review, type Series } from "../../../../generated/prisma/client.ts"
+import { WatchStatus, type Movie, type Review, type Series } from "../../../../generated/prisma/client.ts"
 import { Decimal, type JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts"
 
 let users: TestUser[]
@@ -53,7 +53,7 @@ beforeAll(async () => {
     const pendingId = users[2]?.details.id as number
     interface watchlist {
         userId: number;
-        hasWatched: boolean;
+        status: WatchStatus;
         rating: number;
     }
     interface wlMovie extends watchlist { movieId: number; }
@@ -63,7 +63,7 @@ beforeAll(async () => {
             watchlistMovieTasks.push({
                 userId: user.details.id,
                 movieId: movie.id,
-                hasWatched: false,
+                status: "DROPPED",
                 rating: uI+1,
             })
         })
@@ -75,7 +75,7 @@ beforeAll(async () => {
             watchlistSeriesTask.push({
                 userId: user.details.id,
                 seriesId: series.id,
-                hasWatched: false,
+                status: "WATCHED",
                 rating: uI+1,
             })
         })
@@ -85,12 +85,12 @@ beforeAll(async () => {
             {
                 senderId: currentUserId,
                 receiverId: friendId,
-                status: "accepted"
+                status: "ACCEPTED"
             },
             {
                 senderId: currentUserId,
                 receiverId: pendingId,
-                status: "pending"
+                status: "PENDING"
             },
         ]}),
         prisma.watchListMovie.createMany({ data: watchlistMovieTasks }),
@@ -119,8 +119,18 @@ beforeAll(async () => {
                 isPublic: uI == 3 && mI == 0 ? true : false,
                 movieId: movie.id,
                 seriesId: null,
-                dateAdded: mI % 10 == 0 ? new Date(2000, 6, 7) : new Date(1967, 6, 7),
-                dateUpdated: mI % 10 == 0 ? new Date(2000, 6, 7) : new Date(1967, 6, 7)
+                dateAdded: 
+                    mI % 3 == 0 ? 
+                        new Date(2000, 6, 7) : 
+                    mI % 5 == 0 ?
+                        new Date(2001, 6, 7) :
+                        new Date(1967, 6, 7),
+                dateUpdated: 
+                    mI % 3 == 0 ? 
+                        new Date(2000, 6, 7) : 
+                    mI % 5 == 0 ?
+                        new Date(2001, 6, 7) :
+                        new Date(1967, 6, 7)
             })
         })
     })
@@ -138,9 +148,7 @@ beforeAll(async () => {
             })
         })
     })
-    await prisma.review.createManyAndReturn({
-        data: reviewTasks
-    })
+    await prisma.review.createManyAndReturn({ data: reviewTasks })
 })
 
 afterAll(async () => {
@@ -154,10 +162,10 @@ afterAll(async () => {
 
 test("retrieves paginated reviews from public or from connections", async () => {
     const res = await users[0]?.agent.get("/v1/reviews")
-
-    const search = new URLSearchParams([["lastReviewId", res?.body.data[res?.body.data.length - 1].id]])
+    const lastReview = res?.body.data.at(-1)
+    const search = new URLSearchParams([["lastReviewId", lastReview.id.toString()]])
+    search.append("lastDateUpdated", lastReview.dateUpdated)
     const paginatedRes = await users[0]?.agent.get(`/v1/reviews?${search.toString()}`)
-    
     paginatedRes?.body.data.forEach((review: any) => {
         expect(res?.body.data).toEqual(expect.not.arrayContaining([review]))
     })
