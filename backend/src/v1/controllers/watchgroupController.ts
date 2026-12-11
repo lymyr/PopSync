@@ -278,11 +278,12 @@ export async function getWatchGroupMedia(
         baseSeriesQuery.where = {...baseSeriesQuery.where, status}
     }
     
-    if (req.params.mediaType === 'movies') {
+    const path = req.path.split("/")
+    if (path[3] === 'movies') {
         const data = await prisma.watchGroupMovie.findMany(baseMovieQuery)
         return res.json({data})
     }
-    else if (req.params.mediaType === "series") {
+    else if (path[3] === "series") {
         const data = await prisma.watchGroupSeries.findMany(baseSeriesQuery)
         return res.json({data})
     }

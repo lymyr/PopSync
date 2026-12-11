@@ -44,9 +44,23 @@ watchgroupRouter.get("/:id/media-list",
     getWatchGroupMedia
 )
 
-watchgroupRouter.get("/:id/media-list/:mediaType",
+// watchgroupRouter.get("/:id/media-list/:mediaType",
+//     WatchgroupValidation.isMember(),
+//     WatchgroupValidation.mediaType,
+//     WatchgroupValidation.queryParams,
+//     throwerHelper,
+//     getWatchGroupMedia
+// )
+
+watchgroupRouter.get("/:id/media-list/movies", 
     WatchgroupValidation.isMember(),
-    WatchgroupValidation.mediaType,
+    WatchgroupValidation.queryParams,
+    throwerHelper,
+    getWatchGroupMedia
+)
+
+watchgroupRouter.get("/:id/media-list/series", 
+    WatchgroupValidation.isMember(),
     WatchgroupValidation.queryParams,
     throwerHelper,
     getWatchGroupMedia

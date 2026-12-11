@@ -107,6 +107,6 @@ export default class WatchgroupValidation extends Validation {
                     return false
             }
         }).withMessage("Invalid watchStatus. Expected 'in_progress', 'watched', 'dropped', or 'planned'")
-    static mediaType = param("mediaType").isString().custom(val => val === "series" || val === "movies").withMessage("expected /:mediaType to be 'movies' or 'series'")
+    
     static queryParams = [this.lastMovieId, this.lastSeriesId, this.search, this.watchStatus]
 }
