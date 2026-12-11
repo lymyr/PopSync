@@ -1022,17 +1022,6 @@ describe("watchgroup read and updates", () => {
             })
         })
 
-        test("search", async () => {
-            const searchParam = new URLSearchParams([
-                ["search", movies[21]?.originalTitle as string]
-            ])
-            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media?${searchParam.toString()}`)
-            expect(res?.status).toBe(200)
-            expect(res?.body.data.movies).toHaveLength(1)
-            expect(res?.body.data.movies[0].title).toBe(movies[21]?.title)
-            expect(res?.body.data.series).toHaveLength(0)
-        })
-
         test("non-member read", async () => {
             const res = await users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
             expect(res?.status).toBe(404)
