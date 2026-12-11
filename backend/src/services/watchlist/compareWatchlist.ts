@@ -95,8 +95,8 @@ class RawQueries {
                 m.id = wlm.movie_id 
                 ${froms.watchgroupId ? 
                     `AND m.id IN (
-                        SELECT wg."A" FROM "_MovieToWatchGroup" AS wg
-                            WHERE wg."B" = ${froms.watchgroupId}
+                        SELECT wg.movie_id FROM watch_group_movie AS wg
+                            WHERE wg.watch_group_id = ${froms.watchgroupId}
                     )` :
                     ""
                 }
@@ -161,8 +161,8 @@ class RawQueries {
                 s.id = wls.series_id
                 ${froms.watchgroupId ? 
                     `AND s.id IN (
-                        SELECT wg."A" FROM "_SeriesToWatchGroup" AS wg
-                            WHERE wg."B" = ${froms.watchgroupId}
+                        SELECT wg.series_id FROM watch_group_series AS wg
+                            WHERE wg.watch_group_id = ${froms.watchgroupId}
                     )` :
                     ""
                 }
@@ -186,6 +186,7 @@ type query = {
     search: string | undefined
 }
 
+// todo: add return order by dateUpdated in watch group and in watchlist
 export default async function compareWatchlist(
     validatedCurrentUserId: number, 
     toCompare: ToCompare,

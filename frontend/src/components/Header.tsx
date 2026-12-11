@@ -4,11 +4,8 @@ import styles from "./Header.module.css"
 import { useContext, useRef, useState } from "react";
 import removeNullType from "../features/generic/utils/removeNullType";
 import UserContext from "../features/auth/contexts/UserContext";
-
-export interface SearchData {
-    search: string;
-    filter: "series" | "movies" | "users";
-}
+import SearchBar from "./SearchBar";
+import type { SearchData } from "./SearchBar";
 
 export default function Header() {
     const loc = useLocation()
@@ -31,6 +28,25 @@ export default function Header() {
     }
     const inputRef = useRef<HTMLInputElement>(null)
     
+    function handleSelectChange(e: React.ChangeEvent<HTMLSelectElement, HTMLSelectElement>) {
+        clearTimeout(timeoutId)
+        switch(e.target.value) {
+            case "series":
+            case "movies":
+            case "users":
+                handleSearch(e.target.value)
+                setSearchData({...searchData, filter: e.target.value});
+        }              
+    }
+
+    function handleSearchChange(e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) {
+        clearTimeout(timeoutId)
+        setTimeoutId(setTimeout(() => {
+            handleSearch(searchData.filter, e.target.value)
+        }, 1000))
+        setSearchData({...searchData, search: e.target.value})
+    }
+
     return (
         <header className={styles.parent}>
             <div className={styles.container}>
@@ -46,35 +62,13 @@ export default function Header() {
                                 inputRef.current.blur()
                         }}
                     >
-                        <label htmlFor="searchFilter" className="hidden-visually">Filter Search</label>
-                        <select 
-                            id="searchFilter" 
-                            onChange={(e) => {
-                                clearTimeout(timeoutId)
-                                switch(e.target.value) {
-                                    case "series":
-                                    case "movies":
-                                    case "users":
-                                        handleSearch(e.target.value)
-                                        setSearchData({...searchData, filter: e.target.value});
-                                }  
-                            }}
-                            value={searchData.filter}
-                        >
-                            <option value="series">Series</option>
-                            <option value="movies">Movies</option>
-                            <option value="users">Users</option>
-                        </select>
-                        <input type="search" placeholder="Search" 
-                            ref={inputRef}
-                            onChange={(e) => {
-                                clearTimeout(timeoutId)
-                                setTimeoutId(setTimeout(() => {
-                                    handleSearch(searchData.filter, e.target.value)
-                                }, 1000))
-                                setSearchData({...searchData, search: e.target.value})
-                            }}
-                            value={searchData.search}
+                        <SearchBar 
+                            id="header"
+                            selectValues={["users", "movies", "series"]}
+                            searchData={searchData}
+                            inputOnChange={handleSearchChange}
+                            selectOnChange={handleSelectChange}
+                            inputRef={inputRef}
                         />
                     </form>
                 </div>
@@ -89,9 +83,9 @@ export default function Header() {
                             </Link>
                         </li>
                         <li className={
-                            path == 'watch-group' ? styles.selected : undefined
+                            path == 'watch-groups' ? styles.selected : undefined
                         }>
-                            <Link to="/watch-group">
+                            <Link to="/watch-groups">
                                 <div>
                                     <svg aria-label="Watch Groups" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" strokeWidth="0"></g><g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fillRule="evenodd" clipRule="evenodd" d="M8 2.96338L5.75926 0.349182L4.24074 1.65076L6.25437 4H1V15H15V4H9.74563L11.7593 1.65076L10.2407 0.349182L8 2.96338ZM11 6H3V13H11V6Z" ></path> </g></svg>
                                     <div className={styles.navLabel}>Watch Groups</div>

@@ -127,11 +127,9 @@ model Movie {
   voteAverage   Decimal @map("vote_average") @db.Decimal(4, 3)
   runtime       Int
 
-  reviews Review[]
-
-  watchList WatchListMovie[]
-
-  watchGroup WatchGroup[]
+  reviews    Review[]
+  watchList  WatchListMovie[]
+  watchGroup WatchGroupMovie[]
 
   @@map("movie")
 }
@@ -148,11 +146,9 @@ model Series {
   status       String
   seasons      Json    @db.JsonB
 
-  reviews Review[]
-
-  watchList WatchListSeries[]
-
-  watchGroup WatchGroup[]
+  reviews    Review[]
+  watchList  WatchListSeries[]
+  watchGroup WatchGroupSeries[]
 
   @@map("series")
 }
@@ -188,11 +184,11 @@ model WatchListSeries {
 }
 
 model WatchGroup {
-  id     Int              @id @default(autoincrement())
+  id     Int                @id @default(autoincrement())
   name   String
   users  WatchGroupUser[]
-  series Series[]
-  movies Movie[]
+  movies WatchGroupMovie[]
+  serise WatchGroupSeries[]
 
   @@map("watch_group")
 }
@@ -207,6 +203,32 @@ model WatchGroupUser {
 
   @@id([watchGroupId, userId])
   @@map("watch_group_user")
+}
+
+model WatchGroupMovie {
+  watchGroupId Int        @map("watch_group_id")
+  watchGroup   WatchGroup @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
+  movieId      Int        @map("movie_id")
+  movie        Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  dateAdded   DateTime @default(now()) @map("date_added")
+  dateUpdated DateTime @updatedAt @map("date_updated")
+
+  @@id([watchGroupId, movieId])
+  @@map("watch_group_movie")
+}
+
+model WatchGroupSeries {
+  watchGroupId Int        @map("watch_group_id")
+  watchGroup   WatchGroup @relation(fields: [watchGroupId], references: [id], onDelete: Cascade)
+  seriesId     Int        @map("series_id")
+  series       Series     @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  dateAdded   DateTime @default(now()) @map("date_added")
+  dateUpdated DateTime @updatedAt @map("date_updated")
+
+  @@id([watchGroupId, seriesId])
+  @@map("watch_group_series")
 }
 
 enum ConnectionStatus {

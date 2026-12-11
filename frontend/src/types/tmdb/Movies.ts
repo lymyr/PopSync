@@ -37,3 +37,10 @@ export interface MovieDetails {
   vote_count: number;
   watchlist: WatchListMovie | null;
 }
+
+export type TmdbMovieSearch = Pick<MovieDetails, 
+    "backdrop_path" | "id" | "title" | 
+    "original_title" | "overview" | "release_date" | 
+    "vote_average" | "vote_count" | "popularity" | 
+    "poster_path" | "original_language"
+  >

@@ -12,7 +12,9 @@ import App from "./App";
 import PageContainer from "./components/layout/PageContainer";
 import FormContainer from "./components/layout/FormContainer";
 import TmdbDetails from "./pages/tmdbDetails/TmdbPage";
-import InviteUsersDialog from "./pages/watchGroup/components/InviteUsersDialog";
+import WatchGroupDetails from "./pages/watchGroupDetails/WatchGroupDetails";
+import InviteUsersDialog from "./components/watchGroup/InviteUsersDialog";
+import PreviousPageContext from "./features/generic/contexts/PreviousPageContext";
 
 const routes: RouteObject[] = [
     {
@@ -49,11 +51,25 @@ const routes: RouteObject[] = [
                         element: <WatchlistPage />
                     },
                     {
-                        path: "/watch-group",
+                        path: "/watch-groups",
                         element: <WatchGroup />,
                         children: [
                             {
-                                path: "/watch-group/create",
+                                path: "/watch-groups/invite",
+                                element: 
+                                    <PreviousPageContext value={"/watch-groups"}>
+                                        <InviteUsersDialog />
+                                    </PreviousPageContext>
+                                    
+                            },
+                        ]
+                    },
+                    {
+                        path: "/watch-groups/:id",
+                        element: <WatchGroupDetails />,
+                        children: [
+                            {
+                                path: "/watch-groups/:id/invite",
                                 element: <InviteUsersDialog />
                             }
                         ]

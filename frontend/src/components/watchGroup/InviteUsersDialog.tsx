@@ -1,13 +1,15 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import Dialog from "../../../components/Dialog";
-import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import type { UserSearchResult } from "../../search/components/UserResults";
-import UserContext from "../../../features/auth/contexts/UserContext";
-import removeNullType from "../../../features/generic/utils/removeNullType";
-import fetchSearchUser from "../../../features/search/utils/fetchSearchUser";
+import Dialog from "../Dialog";
+import type { LoadingErrorState } from "../../types/LoadingErrorState";
+import type { UserSearchResult } from "../../pages/search/components/UserResults";
+import UserContext from "../../features/auth/contexts/UserContext";
+import removeNullType from "../../features/generic/utils/removeNullType";
+import fetchSearchUser from "../../features/search/utils/fetchSearchUser";
 import styles from "./InviteUsersDialog.module.css"
-import useContextSelectedUsers from "../../../features/watchGroup/hooks/useContextSelectedUsers";
+import useContextSelectedUsers from "../../features/watchGroup/hooks/useContextSelectedUsers";
 import { useNavigate } from "react-router";
+import PreviousPageContext from "../../features/generic/contexts/PreviousPageContext";
+import MembersContext from "../../features/watchGroup/contexts/MembersContext";
 
 interface State extends LoadingErrorState {
     showLoadMore: boolean;
@@ -15,10 +17,16 @@ interface State extends LoadingErrorState {
 }
 
 export default function InviteUsersDialog() {
+    // to add invited in /watch-groups/:id/invite view
+    const wgDetailsContext = useContext(MembersContext)
+    
+    const {setUser} = removeNullType(useContext(UserContext))
+    const {selectedUsers, setSelectedUsers} = useContextSelectedUsers()
+    const prevPageLink = removeNullType(useContext(PreviousPageContext))
+
     const dialogRef = useRef<HTMLDialogElement>(null)
     const nav = useNavigate()
 
-    const {selectedUsers, setSelectedUsers} = useContextSelectedUsers()
     const [inputValue, setInputValue] = useState("")
     const [state, setState] = useState<State>({
         showLoadMore: false,
@@ -26,7 +34,6 @@ export default function InviteUsersDialog() {
         loading: false,
         error: null
     })
-    const {setUser} = removeNullType(useContext(UserContext))
     const [users, setUsers] = useState<UserSearchResult[]>([])
 
     function handleSelect(user: UserSearchResult) {
@@ -83,14 +90,14 @@ export default function InviteUsersDialog() {
     }, [inputValue])
 
     useEffect(() => {
-        function handleClose() { nav("/watch-group") }
+        function handleClose() { nav(prevPageLink) }
 
         const dRef = dialogRef.current
         dRef?.showModal()
         dRef?.addEventListener("close", handleClose)
 
         return () => dRef?.removeEventListener("close", handleClose)
-    }, [nav])
+    }, [prevPageLink, nav])
 
     return (
         <Dialog 
@@ -113,7 +120,8 @@ export default function InviteUsersDialog() {
                         {
                             users.length > 0 &&
                             users.map(u => {
-                                const includes = selectedUsers.map(u => u.id).includes(u.id)
+                                const includes = 
+                                    selectedUsers.map(u => u.id).includes(u.id) || wgDetailsContext?.members.map(u => u.id).includes(u.id)
                                 return (
                                     <li 
                                         key={u.id}

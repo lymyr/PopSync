@@ -1,7 +1,7 @@
-import { useOutletContext } from "react-router";
-import type { SelectedUsersContextType } from "../contexts/selectedUsersContext";
 import removeNullType from "../../generic/utils/removeNullType";
+import { useContext } from "react";
+import SelectedUsersContext from "../contexts/SelectedUsersContext";
 
 export default function useContextSelectedUsers() {
-    return removeNullType(useOutletContext<SelectedUsersContextType | null>())
+    return removeNullType(useContext(SelectedUsersContext))
 }

@@ -1,7 +1,7 @@
 import SectionText from "../../../components/SectionText"
-import type { TypedMovieComparison, TypedSeriesComparison } from "../../../types/mediaComparison/MediaComparison"
+import type { MovieComparison, SeriesComparison } from "../../../types/mediaComparison/MediaComparison"
 
-export default function Watchlist({media}: {media: (TypedMovieComparison | TypedSeriesComparison)[]}) {
+export default function Watchlist({media}: {media: (MovieComparison | SeriesComparison)[]}) {
     return (
         <section>
             <h2>Series</h2>
@@ -21,10 +21,10 @@ export default function Watchlist({media}: {media: (TypedMovieComparison | Typed
                                             }
                                             alt="Series Poster"
                                         />
-                                        <p>{m.type == "movie" ? m.title : m.name}</p>
+                                        <p>{"title" in m ? m.title : m.name}</p>
                                         {
-                                            ((m.type == "movie" && m.releaseDate) || (m.type == "series" && m.firstAirDate)) &&
-                                                <p>{m.type == "movie" ? m.releaseDate : m.firstAirDate}</p>
+                                            (("title" in m && m.releaseDate) || ("name" in m && m.firstAirDate)) &&
+                                                <p>{"title" in m ? m.releaseDate : m.firstAirDate}</p>
                                         }
                                     </div>
                                     <ul className="list-reset">

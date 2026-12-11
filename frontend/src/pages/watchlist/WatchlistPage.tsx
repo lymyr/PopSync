@@ -6,7 +6,7 @@ import useFetchUserWatchlist from "../../features/watchlist/hooks/useFetchUserWa
 import SectionText from "../../components/SectionText";
 import MediaUser from "../../components/comparison/MediaUser";
 import { useParams, useSearchParams } from "react-router";
-import type { TypedMovieComparison, TypedSeriesComparison } from "../../types/mediaComparison/MediaComparison";
+import type { MovieComparison, SeriesComparison } from "../../types/mediaComparison/MediaComparison";
 
 interface LastIds {
     movie: string | null;
@@ -20,7 +20,7 @@ export default function WatchlistPage() {
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [searchQuery, setSearchQuery] = useState(searchParams.get("search") === null ? "" : searchParams.get("search") as string)
-    const [mediaList, setMediaList] = useState<(TypedMovieComparison | TypedSeriesComparison)[]>([])
+    const [mediaList, setMediaList] = useState<(MovieComparison | SeriesComparison)[]>([])
 
     const [lastIds, setLastIds] = useState<LastIds>({
         movie: null,

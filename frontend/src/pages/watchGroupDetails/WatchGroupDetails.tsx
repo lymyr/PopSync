@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+import HeaderSection from "../../components/HeaderSection";
+import { useParams } from "react-router";
+import useContextUser from "../../features/auth/hooks/useContextUser";
+import authFetch from "../../features/auth/utils/authFetch";
+import type { LoadingErrorState } from "../../types/LoadingErrorState";
+import SectionText from "../../components/SectionText";
+import type { WatchGroupDetailsContextType } from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
+import WatchGroupDetailsContext from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
+import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
+import WatchGroupAddMediaDialog from "./components/WatchGroupAddMediaDialog";
+
+interface ValidationErrors {
+    validationErrors?: {id: {msg: string }}
+}
+
+export default function WatchGroupDetails() {
+    const params = useParams()
+    if (params.id === undefined)
+        throw new Error("/watch-groups/:id | id is not specified")
+    const {setUser} = useContextUser()
+    const [state, setState] = useState<LoadingErrorState>({
+        loading: false,
+        error: null
+    })
+    const [wg, setWg] = useState<WatchGroupDetailsContextType | null>(null)
+    const settingsRef = useRef<HTMLDialogElement | null>(null)
+    const editRef = useRef<HTMLDialogElement>(null)
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        (async () => {
+            try {
+                setState({loading: true, error: null})
+                const res = await authFetch(`/v1/watchgroups/${params.id}`, setUser, {signal: controller.signal})
+                if (!res.ok) {
+                    if (res.headers.get("content-type")?.includes("application/json")) {
+                        const json = await res.json() as ValidationErrors
+                        if (json.validationErrors)
+                            throw new Error(json.validationErrors.id.msg)
+                    }
+                    throw new Error("something went wrong")
+                }
+                    
+                const json = await res.json() as {data: WatchGroupDetailsContextType}
+                if (json.data == null)
+                    throw new Error("Watch Group not found")
+                setWg(json.data)
+                setState({loading: false, error: null})
+            }
+            catch(e) {
+                if (e instanceof Error && e.name != "AbortError")
+                    setState({loading: false, error: e.message})
+                else if (!(e instanceof Error))
+                    setState({loading: false, error: "Something went wrong"})
+            }
+        })();
+
+        return () => controller.abort();
+
+    }, [params.id, setUser])
+
+    return (
+        <>  
+            <HeaderSection title={wg === null ? "Watch Group" : wg.name}>
+                {
+                    state.error ?
+                        <SectionText text={state.error} /> :
+                    state.loading ?
+                        <SectionText text="Loading..." /> :
+                    <>
+                    {/* 
+                        put everything under Settings and pops up and opens a dialog containing this instead.
+                        consider leave group option for non-admin users. 
+                    */}
+                        { wg &&
+                            <WatchGroupDetailsContext value={{watchGroup: wg, setWatchGroup: setWg}}>
+                                <div> 
+                                    { wg.isAdmin && 
+                                        <>
+                                        <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
+                                        <WatchGroupAddMediaDialog ref={editRef}/>
+                                        </>
+                                    }
+                                    <button onClick={() => settingsRef.current?.showModal()}>Settings</button>
+                                    <WatchGroupSettingsDialog ref={settingsRef}/>
+                                </div>
+                            </WatchGroupDetailsContext>
+                        }
+                    </>
+                }
+            </HeaderSection>
+            
+        </>
+        
+    )
+}

@@ -1,12 +1,14 @@
 import { useContext, useState } from "react"
 import styles from "./WatchGroupForm.module.css"
 import type { User } from "../../../features/auth/contexts/UserContext"
-import { Outlet, useNavigate } from "react-router"
-import handleCreateWatchGroup from "../../../features/watchGroup/handlers/handleCreateWatchGroup"
+import { Outlet } from "react-router"
+import handleCreateOrInviteWatchGroup from "../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup"
 import removeNullType from "../../../features/generic/utils/removeNullType"
 import UserContext from "../../../features/auth/contexts/UserContext"
 import useContextWatchGroupList from "../../../features/watchGroup/hooks/useContextWatchGroupList"
 import type { LoadingErrorState } from "../../../types/LoadingErrorState"
+import SelectedUsersContext from "../../../features/watchGroup/contexts/SelectedUsersContext"
+import InvitedUsersSection from "../../../components/watchGroup/InvitedUsersSection"
 
 export default function WatchGroupForm() {
     const [selectedUsers, setSelectedUsers] = useState<Omit<User, "description">[]>([])
@@ -16,7 +18,6 @@ export default function WatchGroupForm() {
         error: null
     })
     const {setUser} = removeNullType(useContext(UserContext))
-    const nav = useNavigate()
     const {watchGroups, setWatchGroups} = useContextWatchGroupList()
 
     function resetForm() {
@@ -25,19 +26,30 @@ export default function WatchGroupForm() {
     }
 
     return (
-        <>
-            <Outlet context={{selectedUsers, setSelectedUsers}}/>
+        <SelectedUsersContext value={{selectedUsers, setSelectedUsers}}>
+            <Outlet />
             <form 
                 className={styles.container}
                 onSubmit={async (e) => {
                     e.preventDefault()
                     setState({error: null, loading: true})
-                    const res = await handleCreateWatchGroup(selectedUsers, setUser, groupName)
-                    if (res !== undefined && "id" in res) {
+                    const res = await handleCreateOrInviteWatchGroup(selectedUsers, setUser, {type: "create", groupName})
+                    if ("count" in res) // returns count only if type = invite which never happens here
+                        return
+                    else if (res !== undefined && "id" in res) {
                         setWatchGroups([res, ...watchGroups])
                         resetForm()
+                        setState({error: null, loading: false})
+                        return
                     }
-                    setState({error: null, loading: false})
+                    else if (typeof res.error == "string")
+                        setState({loading: false, error: res.error})
+                    else if ("name" in res.error && res.error.name)
+                        setState({loading: false, error: res.error.name.msg})
+                    else if ("members" in res.error && res.error.members)
+                        setState({loading: false, error: res.error.members.msg})
+                    else
+                        setState({loading: false, error: "Something went wrong"})
                 }}
             >
                 <div className={styles.inputLabel}>
@@ -49,54 +61,13 @@ export default function WatchGroupForm() {
                         value={groupName}
                     />
                 </div>
-                
-                <section className={styles.selectedUsersSection}>
-                    <div className={styles.headingBtnContainer}>
-                        <h3>Members</h3>
-                        <button
-                            type="button"
-                            disabled={state.loading}
-                            onClick={() => nav("/watch-group/create")}
-                        >
-                            Invite Users
-                        </button>
-                    </div>
-                    {
-                        selectedUsers.length === 0 ?
-                        <p className="info-text">You haven't invited a user yet...</p> :
-                        <ul 
-                            aria-label="invited users"
-                            className={`list-reset ${styles.selectedUsersListContainer}`}
-                        >
-                            {
 
-                                selectedUsers.map(u => 
-                                    <li 
-                                        key={u.id}
-                                        className={styles.selectedUserContainer}
-                                    >
-                                        <div className={styles.profileBtnContainer}>
-                                            <img
-                                                alt="Profile Picture"
-                                                src={u.pfpPath}
-                                                className="profile"
-                                            />
-                                            <button
-                                                className={`negativeActionBtn ${styles.removeBtn}`}
-                                                aria-label="remove user"
-                                                disabled={state.loading}
-                                                onClick={() => setSelectedUsers(selectedUsers.filter(selectedUser => selectedUser.id != u.id))}
-                                            >
-                                                X
-                                            </button>
-                                        </div>
-                                        <p>{u.username}</p>
-                                    </li>
-                                )
-                            }
-                        </ul>
-                    }
-                </section>
+                <InvitedUsersSection 
+                    disableButtons={state.loading} 
+                    dialogNavLink="/watch-groups/invite" // match with routes.tsx
+                />
+                
+                { state.error && <p className="error-text">{state.error}</p> }
                 
                 <button 
                     className="actionBtn" 
@@ -108,6 +79,6 @@ export default function WatchGroupForm() {
                     Create Group
                 </button>
             </form>
-        </>
+        </SelectedUsersContext>
     )
 }

@@ -1,0 +1,39 @@
+.container {
+    display: grid;
+    grid-template-columns: 1fr 3fr;
+    gap: 16px;
+    align-items: center;
+    padding-right: 20px;
+}
+
+/* error and success message */
+.container > *:nth-child(3) {
+    grid-column: 1/3;
+    text-align: center;
+}
+
+.title {
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.detailsContainer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.detailsContainer button {
+    font-size: 1.15rem;
+    --size: 44px;
+    min-width: var(--size);
+    min-height: var(--size);
+}
+
+@media screen and (max-width: 600px) {
+    .container {
+        padding-right: 8px;
+        gap: 12px;
+    }
+}

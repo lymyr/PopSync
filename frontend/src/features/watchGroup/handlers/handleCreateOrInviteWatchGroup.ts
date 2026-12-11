@@ -1,6 +1,14 @@
 import type { User } from "../../auth/contexts/UserContext";
 import authFetch from "../../auth/utils/authFetch";
-import type { WatchGroup } from "../contexts/watchGroupListContext";
+import type { WatchGroup } from "../contexts/WatchGroupListContext";
+
+interface Body {
+    members: {
+        userId: number;
+        isAdmin: boolean;
+    }[]
+    name?: string
+}
 
 interface Msg {
     msg: string
@@ -8,20 +16,29 @@ interface Msg {
 
 interface ValidationErrors {
     validationErrors?: {
-        name: Msg;
-        members: Msg;
+        name?: Msg;
+        members?: Msg;
     }
 }
 
-export default async function handleCreateWatchGroup(
-    users: Omit<User, "description">[],
+type Purpose = 
+    {
+        type: "create"
+        groupName: string
+    } |
+    {
+        type: "invite"
+        watchGroupId: number
+    }
+
+export default async function handleCreateOrInviteWatchGroup(
+    usersToBeInvited: Omit<User, "description">[],
     setUser: React.Dispatch<React.SetStateAction<User | null>>,
-    groupName: string = ""
+    opts: Purpose,
 ) {
     try {
-        const body = {
-            name: groupName,
-            members: users.map(u => {
+        const body: Body = {
+            members: usersToBeInvited.map(u => {
                 return {
                     userId: u.id,
                     // initially allowed to assign admin role on backend 
@@ -30,8 +47,11 @@ export default async function handleCreateWatchGroup(
                 }
             })
         }
+        if (opts.type == "create")
+            body.name = opts.groupName
+
         const res = await authFetch(
-            "/v1/watchgroups", 
+            opts.type == "create" ? "/v1/watchgroups" : `/v1/watchgroups/${opts.watchGroupId}/users`, 
             setUser, 
             { method: "post" },
             JSON.stringify(body)
@@ -44,7 +64,7 @@ export default async function handleCreateWatchGroup(
                 throw new Error("Something went wrong")
             }
         }
-        const json = (await res.json() as {data: WatchGroup}).data
+        const json = (await res.json() as {data: WatchGroup | {count: number}}).data
         return json
     }
     catch(e) {

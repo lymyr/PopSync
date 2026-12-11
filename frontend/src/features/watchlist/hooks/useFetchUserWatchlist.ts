@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import authFetch from "../../auth/utils/authFetch";
 import type { User } from "../../auth/contexts/UserContext";
-import type { MediaComparison, TypedMediaComparsion } from "../../../types/mediaComparison/MediaComparison";
+import type { MediaComparison } from "../../../types/mediaComparison/MediaComparison";
 
 interface State {
-    data: TypedMediaComparsion,
+    data: MediaComparison,
     error: null | string,
     loading: boolean
 }
@@ -74,8 +74,8 @@ export default function useFetchUserWatchlist(
                 const json = await res.json() as {data: MediaComparison}
                 setState({
                     data: {
-                        movies: json.data.movies.map(m => {return {...m, type: "movie"}}),
-                        series: json.data.series.map(s => {return {...s, type: "series"}})
+                        movies: json.data.movies,
+                        series: json.data.series
                     }, 
                     error: null, 
                     loading: false})

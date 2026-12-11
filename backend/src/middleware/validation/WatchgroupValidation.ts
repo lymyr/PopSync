@@ -50,7 +50,7 @@ export default class WatchgroupValidation extends Validation {
 
             if (!user.accepted) {
                 req.errorStatusCode = 403
-                throw new Error("you haven't accepted the watchgroup invite")
+                throw new Error("you haven't accepted the watch group invite")
             }
                 
             req.wgUser = user
@@ -66,7 +66,9 @@ export default class WatchgroupValidation extends Validation {
             return true
         })
 
-    static targetUserId = param("userId").isInt().withMessage("expected userId to be int").toInt().bail()
+    static targetUserId = () => param("userId").isInt().withMessage("expected userId to be int").toInt().bail()
+        
+    static validRemoveUser = this.targetUserId()
         .custom(async (userId, meta) => {
             const req = meta.req as Request<{id: number}>
             const wgUser = await prisma.watchGroupUser.findUnique({

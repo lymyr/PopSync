@@ -36,33 +36,6 @@
     --radius: 24px;
 }
 
-.search select {
-    background-color: var(--secondary-color);
-    color: var(--font-color);
-    text-align: left;
-    font-size: 0.85rem;
-    padding-left: 12px;
-    display: flex;
-
-    border: none;
-    border-radius: var(--radius) 0px 0px var(--radius);
-}
-
-.search option {
-    border: 1px solid blue;
-}
-.search option:hover {
-    background-color: var(--main-color);
-    cursor: pointer;
-}
-
-.search input {
-    padding: 2px 8px;
-    border-radius: 0px var(--radius) var(--radius) 0px;
-    height: fit-content;
-    width: 100%;
-}
-
 .container ul {
     display: flex;
     align-items: center;

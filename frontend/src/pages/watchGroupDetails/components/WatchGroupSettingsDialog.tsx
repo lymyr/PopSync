@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import Dialog from "../../../components/Dialog";
+import useContextWatchGroupDetails from "../../../features/watchGroup/hooks/useContextWatchGroupDetails";
+import styles from "./WatchGroupSettingsDialog.module.css"
+import type { LoadingErrorState } from "../../../types/LoadingErrorState";
+import authFetch from "../../../features/auth/utils/authFetch";
+import useContextUser from "../../../features/auth/hooks/useContextUser";
+import { Link } from "react-router";
+import EditMemberDialog from "./editMemberDialog/EditMemberDialog";
+import type { Member } from "../../../features/watchGroup/contexts/MemberContext";
+import MemberContext from "../../../features/watchGroup/contexts/MemberContext";
+import MembersContext from "../../../features/watchGroup/contexts/MembersContext";
+import WatchGroupInviteDialog from "./WatchGroupInviteDialog";
+
+interface Response {
+    data: Member[]
+}
+
+// NOTE: will not make this compatible with previous page for now since
+// useContextWatchGroupDetails() will throw an error
+// todo: add close functionality if previous page button was pressed 
+export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HTMLDialogElement | null>}) {
+    const {user, setUser} = useContextUser()
+    const {watchGroup} = useContextWatchGroupDetails()
+    const [state, setState] = useState<LoadingErrorState>({
+        loading: false,
+        error: null
+    })
+    const [members, setMembers] = useState<Response["data"]>([])
+    const [pickedUser, setPickedUser] = useState<Member | null>(null)
+    const editRef = useRef<HTMLDialogElement | null>(null)
+    const inviteRef = useRef<HTMLDialogElement | null>(null)
+
+    useEffect(() => {
+        const controller = new AbortController();
+        (async () => {
+            try {
+                setState({loading: true, error: null});
+                const res = await authFetch(`/v1/watchgroups/${watchGroup.id}/users`, setUser)
+                if (!res.ok)
+                    throw new Error("Something went wrong")
+                const json = await res.json() as Response
+                setMembers(json.data.sort((a) => user?.id === a.id ? -1 : 1))
+                setState({loading: false, error: null})
+            }
+            catch(e) {
+                if (e instanceof Error && e.name != "AbortError")
+                    setState({loading: false, error: e.message})
+                else if (!(e instanceof Error))
+                    setState({loading: false, error: "Something went wrong"})
+            }
+        })();
+
+        return () => controller.abort()
+
+    }, [setUser, user?.id, watchGroup.id])
+
+    return (
+        <>
+        <MembersContext value={{members, setMembers}}>
+            <MemberContext value={{member: pickedUser, setMember: setPickedUser}}>
+                <EditMemberDialog ref={editRef}/>
+            </MemberContext>
+            
+            <WatchGroupInviteDialog ref={inviteRef}/>
+        </MembersContext>
+
+        <Dialog headerText="Watch Group Settings" ref={ref}>
+            <div className={styles.container}>
+                <div className={styles.headerContainer}>
+                    <h3 id="watch-group-name">{watchGroup.name}</h3>
+                    { watchGroup.isAdmin && <button aria-labelledby="watch-group-name">Edit</button> }
+                </div>
+                <section>
+                    <div className={styles.memberHeaderContainer}>
+                        <h3>Members</h3>
+                        { watchGroup.isAdmin &&
+                            <button 
+                                aria-label="Invite Members"
+                                onClick={() => inviteRef.current?.showModal()}
+                            >
+                                +
+                            </button>
+                        }
+                    </div>
+                    <ul className={`list-reset ${styles.memberListContainer}`}>
+                        {
+                            members.map(u =>
+                                <li className={styles.memberList} key={u.id}>
+                                    <div className={styles.memberDetailsContainer}>
+                                        <div>
+                                            <img
+                                                className="profile"
+                                                alt="profile picture"
+                                                src={u.pfpPath}
+                                            />
+                                        </div>
+                                        <div>
+                                            <p>{u.username}</p>
+                                        </div>
+                                        <Link to={`/profile/${u.id}`} />
+                                    </div>
+                                    {
+
+                                        u.accepted &&
+                                         watchGroup.isAdmin && 
+                                         u.id != user?.id && 
+                                         !u.isAdmin &&
+                                            <button
+                                                onClick={() => {
+                                                    setPickedUser(u);
+                                                    editRef.current?.showModal()
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                    }
+                                    {
+                                        !u.accepted &&
+                                            <button 
+                                                disabled={!watchGroup.isAdmin}
+                                            >
+                                                { watchGroup.isAdmin ?
+                                                    "Cancel Invite" :
+                                                    "Pending"
+                                                }
+                                            </button>
+                                    }
+                                </li>
+                            )
+                        }
+                    </ul>
+                    {
+                        state.loading ?
+                            <p className="info-text">Loading</p> :
+                        state.error &&
+                            <p className="error-text">{state.error}</p>
+                    }
+                </section>
+                <div className={styles.buttonContainer}>
+                    <button>Leave Group</button>
+                </div>
+            </div>
+        </Dialog>
+        </>
+    )
+}

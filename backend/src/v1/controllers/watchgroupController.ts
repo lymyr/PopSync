@@ -5,11 +5,12 @@ import addMedia from "../../services/watchgroup/addMedia.ts";
 import compareWatchlist from "../../services/watchlist/compareWatchlist.ts";
 import type { WatchGroupFindManyArgs } from "../../../generated/prisma/models.ts";
 import type { DefaultArgs } from "@prisma/client/runtime/client";
+import queryWatchGroupMembers from "../../services/watchgroup/queryWatchGroupMembers.ts";
 
 export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>, res: Response) {
     const data = await prisma.watchGroup.create({
         data: {
-            name: req.body.name == "" ? `${req.user?.username}'s watchgroup` : req.body.name,
+            name: req.body.name == "" ? `${req.user?.username}'s watch group` : req.body.name,
             users: {
                 createMany: {
                     data: [...req.body.members, {
@@ -49,6 +50,20 @@ export async function getWatchGroups(req: Request<{}, {}, {}, {lastId?: string, 
     res.json({data})
 }
 
+export async function getWatchGroupDetails(req: Request<{id: number}>, res: Response) {
+    const data = await prisma.watchGroup.findUnique({ 
+        where: { id: req.params.id }
+    })
+
+    res.json({ data: { id: data?.id, name: data?.name, isAdmin: req.wgUser.isAdmin } })
+}
+
+// todo: add pagination here
+export async function getWatchGroupMembers(req: Request<{id: number}>, res: Response) {
+    const data = await queryWatchGroupMembers(req.params.id)
+    res.json({ data })
+}
+
 export async function acceptWatchgroupInvite(req: Request<{id: number}>, res: Response) {
     const wgUser = await prisma.watchGroupUser.update({
         where: {watchGroupId_userId: {
@@ -72,7 +87,7 @@ export async function rejectWatchgroupInvite(req: Request<{id: number}>, res: Re
 }
 
 export async function addUserToWatchgroup(req: Request<{id: number}, {}, Pick<WatchgroupBodyType, "members">>, res: Response) {
-    const data = await prisma.watchGroupUser.createManyAndReturn({
+    const data = await prisma.watchGroupUser.createMany({
         data: req.body.members.map(m => {
             return {
                 ...m,
@@ -93,6 +108,17 @@ export async function deleteUserFromWatchgroup(req: Request<{id: number, userId:
     })
 
     res.json({ data })
+}
+
+export async function promoteUserToAdmin(req: Request<{id: number, userId: number}>, res: Response) {
+    const data = await prisma.watchGroupUser.update({
+        where: { watchGroupId_userId: {
+            userId: req.params.userId,
+            watchGroupId: req.params.id
+        }},
+        data: { isAdmin: true }
+    })
+    res.json({data})
 }
 
 export default async function leaveWatchgroup(req: Request<{id: number}>, res: Response) {
@@ -138,26 +164,22 @@ export async function addSeriesToWatchgroup(req: Request<{id: number}, {}, {id: 
 }
 
 export async function removeMovieFromWatchgroup(req: Request<{id: number, movieId: string}>, res: Response) {
-    await prisma.watchGroup.update({
-        where: {id: req.params.id},
-        data: {
-            movies: {
-                disconnect: {id: Number(req.params.movieId)}
-            }
+    await prisma.watchGroupMovie.delete({ where: {
+        watchGroupId_movieId:{ 
+            watchGroupId: req.params.id,
+            movieId: Number(req.params.movieId)
         }
-    })
+    }})
     res.sendStatus(200)
 }
 
 export async function removeSeriesFromWatchgroup(req: Request<{id: number, seriesId: string}>, res: Response) {
-    await prisma.watchGroup.update({
-        where: {id: req.params.id},
-        data: {
-            series: {
-                disconnect: {id: Number(req.params.seriesId)}
-            }
+    await prisma.watchGroupSeries.delete({ where: {
+        watchGroupId_seriesId:{ 
+            watchGroupId: req.params.id,
+            seriesId: Number(req.params.seriesId)
         }
-    })
+    }})
     res.sendStatus(200)
 }
 

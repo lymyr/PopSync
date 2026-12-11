@@ -52,3 +52,10 @@ export interface SeriesDetails {
   vote_count: number;
   watchlist: WatchlistSeries | null;
 }
+
+export type TmdbSeriesSearch = Pick<SeriesDetails,
+  "id" | "poster_path" | "backdrop_path" | 
+  "name" | "original_name" | "overview" |
+  "popularity" | "first_air_date" | "vote_average" |
+  "vote_count"
+  >

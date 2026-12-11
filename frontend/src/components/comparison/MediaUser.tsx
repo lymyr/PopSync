@@ -1,14 +1,15 @@
 import { Link } from "react-router";
-import type { TypedMovieComparison, TypedSeriesComparison } from "../../types/mediaComparison/MediaComparison";
-import styles from "./MediaUser.module.css"
 
-export default function MediaUser({media}: {media: (TypedMovieComparison | TypedSeriesComparison)[]}) {
+import styles from "./MediaUser.module.css"
+import type { MovieComparison, SeriesComparison } from "../../types/mediaComparison/MediaComparison";
+
+export default function MediaUser({media}: {media: (MovieComparison | SeriesComparison)[]}) {
     return (
         <ul className={`list-reset ${styles.container}`}>
             {
                 media.map(m => 
                     <li key={m.id}>
-                        <Link to={`/media/${m.type == "movie" ? "movies" : m.type}/${m.id}`}>
+                        <Link to={`/media/${"title" in m ? "movies" : "series"}/${m.id}`}>
                             <div className={styles.mediaContainer}>
                                 <div>
                                     <img
@@ -21,10 +22,10 @@ export default function MediaUser({media}: {media: (TypedMovieComparison | Typed
                                         alt="Series Poster"
                                     />
                                 </div>
-                                <h3>{m.type == "movie" ? m.title : m.name}</h3>
+                                <h3>{"title" in m ? m.title : m.name}</h3>
                                 {
-                                    ((m.type == "movie" && m.releaseDate) || (m.type == "series" && m.firstAirDate)) &&
-                                        <p>{m.type == "movie" ? m.releaseDate : m.firstAirDate}</p>
+                                    (("title" in m && m.releaseDate) || ("name" in m && m.firstAirDate)) &&
+                                        <p>{"title" in m ? m.releaseDate : m.firstAirDate}</p>
                                 }
                             </div>
                         </Link>

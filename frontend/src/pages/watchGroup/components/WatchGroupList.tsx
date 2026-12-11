@@ -6,7 +6,7 @@ import type { LoadingErrorState } from "../../../types/LoadingErrorState";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
 import SectionText from "../../../components/SectionText";
 import authFetch from "../../../features/auth/utils/authFetch";
-import type { WatchGroup } from "../../../features/watchGroup/contexts/watchGroupListContext";
+import type { WatchGroup } from "../../../features/watchGroup/contexts/WatchGroupListContext";
 
 interface State extends LoadingErrorState {
     lastId: number | null;

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts";
 import type { Movie, Series, WatchGroup } from "../../../../generated/prisma/client.ts";
-import type { JsonValue, WatchGroupUserCreateManyArgs } from "../../../../generated/prisma/internal/prismaNamespace.ts";
+import { type JsonValue, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import tmdb from "../../../lib/tmdb.ts";
@@ -211,7 +211,7 @@ describe("watchgroup creation", () => {
                 name: ""
             })
         expect(res?.status).toBe(201)
-        expect(res?.body.data.name).toBe(`${users[0]?.details.username}'s watchgroup`)
+        expect(res?.body.data.name).toBe(`${users[0]?.details.username}'s watch group`)
     })
 })
 
@@ -229,6 +229,70 @@ describe("watchgroup read and updates", () => {
     afterAll(async () => {
         await prisma.watchGroupUser.deleteMany()
         await prisma.watchGroup.deleteMany()
+    })
+
+    test.todo("add pagination for get members")
+    test("get members", async () => {
+        await prisma.watchGroupUser.createMany({
+            data: users
+                .filter((u, i) => i !== 0 && u.details.id != users.at(-1)?.details.id)
+                .map(u => {
+                    return {
+                        userId: u.details.id,
+                        watchGroupId: watchgroup.id,
+                        isAdmin: false,
+                        accepted: true
+                    }
+                })
+        })
+
+        const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+        expect(res?.status).toBe(200)
+        const data = res?.body.data
+        expect(data.length).toBe(users.length -1)
+
+        // shape test
+        expect(data[0].id).toBeDefined()
+        expect(data[0].username).toBeDefined()
+        expect(data[0].pfpPath).toBeDefined()
+        expect(data[0].isAdmin).toBeDefined()
+        expect(data[0].accepted).toBeDefined()
+        expect(Object.keys(data[0]).length).toBe(5)
+
+        // forbidden read
+        const forbiddenRes = await users.at(-1)?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+        expect(forbiddenRes?.status).toBe(404)
+        
+        await prisma.watchGroupUser.deleteMany({ where: {
+            userId: { not: users[0]?.details.id as number }}
+        })
+    })
+
+    test("get name and role", async () => {
+        const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}`)
+        expect(res?.status).toBe(200)
+        expect(res?.body.data.name).toEqual(watchgroup.name)
+        expect(res?.body.data.isAdmin).toBe(true)
+        expect(res?.body.data.users).toBeUndefined()
+    })
+
+    test("admin adds other users", async () => {
+        const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/users`)
+            .send({
+                members: users.filter(u => u.details.id != users[0]?.details.id).map(u => {
+                    return {
+                        userId: u.details.id,
+                        isAdmin: false
+                    }
+                })
+            })
+        expect(res?.status).toBe(201)
+        const members = await prisma.watchGroupUser.findMany({where: {userId: {not: users[0]?.details.id as number}}})
+        expect(members.length).toBe(users.length-1)
+        members.forEach(m => {
+            expect(m.accepted).toBe(false)
+        })
+        await prisma.watchGroupUser.deleteMany({ where: { userId: {not: users[0]?.details.id as number}}})
     })
 
     describe("read watch group list", () => {
@@ -336,27 +400,6 @@ describe("watchgroup read and updates", () => {
         })
     })
 
-    
-
-    test("admin adds other users", async () => {
-        const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/users`)
-            .send({
-                members: users.filter(u => u.details.id != users[0]?.details.id).map(u => {
-                    return {
-                        userId: u.details.id,
-                        isAdmin: false
-                    }
-                })
-            })
-        expect(res?.status).toBe(201)
-        const members = await prisma.watchGroupUser.findMany({where: {userId: {not: users[0]?.details.id as number}}})
-        expect(members.length).toBe(users.length-1)
-        members.forEach(m => {
-            expect(m.accepted).toBe(false)
-        })
-        await prisma.watchGroupUser.deleteMany({ where: { userId: {not: users[0]?.details.id as number}}})
-    })
-
     describe("leaving watchgroup", () => {
         afterEach(async () => {
             await Promise.all([
@@ -450,7 +493,6 @@ describe("watchgroup read and updates", () => {
             await prisma.watchGroup.create({ data: watchgroup })
         })
     })
-    
 
     describe("removing users", () => {
         beforeEach(async () => {
@@ -535,18 +577,69 @@ describe("watchgroup read and updates", () => {
         })
     })
 
+    describe("promoting users", () => {
+        beforeAll(async () => {
+            await prisma.watchGroupUser.create({data: {
+                userId: users[1]?.details.id as number,
+                watchGroupId: watchgroup.id
+            }})
+        })
+        afterAll(async () => {
+            await prisma.watchGroupUser.delete({where: { watchGroupId_userId: {
+                userId: users[1]?.details.id as number,
+                watchGroupId: watchgroup.id
+            }}})
+        })
+
+        test("pending admin promotes another member", async () => {
+            await prisma.watchGroupUser.updateMany({
+                where: { userId: users[0]?.details.id as number },
+                data: { accepted: false }
+            })
+
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/users/${users[0].details.id}`)
+            expect(res?.status).toBe(403)
+
+            await prisma.watchGroupUser.updateMany({
+                where: { userId: users[0]?.details.id as number },
+                data: { accepted: true }
+            })
+        })
+
+        test("admin promotes a pending user", async () => {
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/users/${users[1]?.details.id}`)
+            expect(res?.status).toBe(200)
+            const u = await prisma.watchGroupUser.findFirst({where: {userId: users[0]?.details.id as number}})
+            expect(u?.isAdmin == true)
+        })
+
+        test("admin promotes a member", async () => {
+            await prisma.watchGroupUser.updateMany({
+                where: { userId: users[1]?.details.id as number },
+                data: { accepted: true }
+            })
+            
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/users/${users[1]?.details.id}`)
+            expect(res?.status).toBe(200)
+            const u = await prisma.watchGroupUser.findFirst({where: {userId: users[0]?.details.id as number}})
+            expect(u?.isAdmin == true)
+
+            await prisma.watchGroupUser.updateMany({
+                where: { userId: users[1]?.details.id as number },
+                data: { isAdmin: false }
+            })
+        })
+    })
+
     describe("adding media", () => {
         const tmdbMovieDetailsMock = vi.spyOn(Object.getPrototypeOf(tmdb.movies), "details").mockResolvedValue(TmdbMockPayloads.movieDetails)
         const tmdbSeriesDetailsMock = vi.spyOn(Object.getPrototypeOf(tmdb.tvShows), "details").mockResolvedValue(TmdbMockPayloads.seriesDetails)
 
         afterAll(async () => {
-            await prisma.watchGroup.update({
-                where: {id: watchgroup.id},
-                data: {
-                    series: { deleteMany: { id: TmdbMockPayloads.seriesDetails.id } },
-                    movies: { deleteMany: { id: TmdbMockPayloads.movieDetails.id } }
-                }
-            })
+            await Promise.all([
+                prisma.watchGroupMovie.deleteMany(),
+                prisma.watchGroupSeries.deleteMany()
+            ])
         })
 
         afterEach(() => {
@@ -628,14 +721,11 @@ describe("watchgroup read and updates", () => {
                     })
                 ])
             })
-            afterAll(async () => {
-                await prisma.watchGroup.update({
-                    where: {id: watchgroup.id},
-                    data: {
-                        series: { deleteMany: { id: TmdbMockPayloads.seriesDetails.id } },
-                        movies: { deleteMany: { id: TmdbMockPayloads.movieDetails.id } }
-                    }
-                })
+            afterEach(async () => {
+                await Promise.all([
+                    prisma.watchGroupMovie.deleteMany(),
+                    prisma.watchGroupSeries.deleteMany()
+                ])
             })
 
             test("movie", async () => {
@@ -643,9 +733,8 @@ describe("watchgroup read and updates", () => {
                     .send({id: TmdbMockPayloads.movieDetails.id})
                 expect(res?.status).toBe(201)
                 expect(tmdbMovieDetailsMock).not.toHaveBeenCalled()
-                const updatedWg = await prisma.watchGroup.findFirst({ where: {id: watchgroup.id }, include: {movies: true}})
-                expect(updatedWg?.movies).toHaveLength(1)
-                expect(updatedWg?.movies[0]?.id).toBe(TmdbMockPayloads.movieDetails.id)
+                const wgMovie = await prisma.watchGroupMovie.findFirst({ where: {watchGroupId: watchgroup.id }})
+                expect(wgMovie?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
             })
 
             test("series", async () => {
@@ -653,117 +742,157 @@ describe("watchgroup read and updates", () => {
                     .send({id: TmdbMockPayloads.seriesDetails.id})
                 expect(res?.status).toBe(201)
                 expect(tmdbMovieDetailsMock).not.toHaveBeenCalled()
-                const updatedWg = await prisma.watchGroup.findFirst({ where: {id: watchgroup.id }, include: {series: true}})
-                expect(updatedWg?.series).toHaveLength(1)
-                expect(updatedWg?.series[0]?.id).toBe(TmdbMockPayloads.seriesDetails.id)
+                const wgSeries = await prisma.watchGroupSeries.findFirst({ where: {watchGroupId: watchgroup.id }})
+                expect(wgSeries?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
+            })
+
+            describe("adding media twice", () => {
+                test("add series twice", async () => {
+                    await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/series`)
+                        .send({id: TmdbMockPayloads.seriesDetails.id})
+                    const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/series`)
+                        .send({id: TmdbMockPayloads.seriesDetails.id})
+                    expect(res?.status).toBe(400)
+                    expect(res?.body.code).toBe("P2002")
+                })
+
+                test("add movie twice", async () => {
+                    await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/movies`)
+                        .send({id: TmdbMockPayloads.movieDetails.id})
+                    const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/movies`)
+                        .send({id: TmdbMockPayloads.movieDetails.id})
+                    expect(res?.status).toBe(400)
+                    expect(res?.body.code).toBe("P2002")
+                })
             })
         })
+
         describe("media is not present in the database", () => {
+            beforeAll(async () => {
+                await Promise.all([
+                    prisma.movie.deleteMany({where: {id: TmdbMockPayloads.movieDetails.id}}),
+                    prisma.series.deleteMany({where: {id: TmdbMockPayloads.seriesDetails.id}})
+                ])
+            })
+
             test("movie", async () => {
                 const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/movies`)
                     .send({id: TmdbMockPayloads.movieDetails.id})
                 expect(res?.status).toBe(201)
                 expect(tmdbMovieDetailsMock).toHaveBeenCalled()
-                const updatedWg = await prisma.watchGroup.findFirst({ where: {id: watchgroup.id }, include: {movies: true}})
-                expect(updatedWg?.movies).toHaveLength(1)
-                expect(updatedWg?.movies[0]?.id).toBe(TmdbMockPayloads.movieDetails.id)
+                const wgMovie = await prisma.watchGroupMovie.findFirst({ where: {watchGroupId: watchgroup.id }})
+                expect(wgMovie?.movieId).toBe(TmdbMockPayloads.movieDetails.id)
             })
             test("series", async () => {
                 const res = await users[0]?.agent.post(`/v1/watchgroups/${watchgroup.id}/series`)
                     .send({id: TmdbMockPayloads.seriesDetails.id})
                 expect(res?.status).toBe(201)
                 expect(tmdbSeriesDetailsMock).toHaveBeenCalled()
-                const updatedWg = await prisma.watchGroup.findFirst({ where: {id: watchgroup.id }, include: {series: true}})
-                expect(updatedWg?.series).toHaveLength(1)
-                expect(updatedWg?.series[0]?.id).toBe(TmdbMockPayloads.seriesDetails.id)
+                const wgSeries = await prisma.watchGroupSeries.findFirst({ where: {watchGroupId: watchgroup.id }})
+                expect(wgSeries?.seriesId).toBe(TmdbMockPayloads.seriesDetails.id)
             })
         })
     })
 
     describe("removing media", () => {
         beforeAll(async () => {
-            await prisma.watchGroup.update({where: {id: watchgroup.id},
-                data: {
-                    movies: { connect: {id: movies[0]?.id as number} },
-                    series: { connect: {id: series[0]?.id as number} }
-                }
-            })
+            await Promise.all([
+                prisma.watchGroupMovie.create({
+                    data: {
+                        watchGroupId: watchgroup.id, 
+                        movieId: movies[0]?.id as number
+                    }
+                }),
+                prisma.watchGroupSeries.create({
+                    data: {
+                        watchGroupId: watchgroup.id, 
+                        seriesId: series[0]?.id as number
+                    }
+                })
+            ])
         })
 
         afterAll(async () => {
-            await prisma.watchGroup.update({where: {id: watchgroup.id},
-                data: {
-                    movies: { disconnect: {id: movies[0]?.id as number} },
-                    series: { disconnect: {id: series[0]?.id as number} }
-                }
-            })
+            try {
+                await Promise.all([
+                    prisma.watchGroupMovie.delete({
+                        where: { watchGroupId_movieId: {
+                            watchGroupId: watchgroup.id, 
+                            movieId: movies[0]?.id as number
+                        }}
+                    }),
+                    prisma.watchGroupSeries.delete({
+                        where: { watchGroupId_seriesId: {
+                            watchGroupId: watchgroup.id, 
+                            seriesId: series[0]?.id as number
+                        }}
+                    })
+                ])
+            }
+            catch(e: any) {
+                if (!("code" in e && e.code == "P2025"))
+                    throw e
+            }
+            
         })
 
         test("movie" , async () => {
             const res = await users[0]?.agent.delete(`/v1/watchgroups/${watchgroup.id}/movies/${movies[0]?.id}`)
             expect(res?.status).toBe(200)
-            const wg = await prisma.watchGroup.findFirst({where: {id: watchgroup.id},
-                select: {
-                    movies: { where: {id: movies[0]?.id as number} }
-                }
-            })
-            expect(wg?.movies[0]).toBeFalsy()
+            const wgm = await prisma.watchGroupMovie.findFirst({where: {watchGroupId: watchgroup.id}})
+            expect(wgm).toBeFalsy()
         })
 
         test("series", async () => {
             const res = await users[0]?.agent.delete(`/v1/watchgroups/${watchgroup.id}/series/${series[0]?.id}`)
             expect(res?.status).toBe(200)
-            const wg = await prisma.watchGroup.findFirst({where: {id: watchgroup.id},
-                select: {
-                    series: { where: {id: series[0]?.id as number} }
-                }
-            })
-            expect(wg?.series[0]).toBeFalsy()
+            const wgs = await prisma.watchGroupSeries.findFirst({where: {watchGroupId: watchgroup.id}})
+            expect(wgs).toBeFalsy()
         })
     })
     
     describe("compare movie/series ratings", () => {
         beforeAll(async () => {
-            await prisma.watchGroup.update({where: {id: watchgroup.id},
-                data: {
-                    movies: { connect: movies
+            await Promise.all([
+                prisma.watchGroupMovie.createMany({
+                    data: movies
                         .filter((_m, i) => i < movies.length-2)
-                        .map(m => {return {id: m.id}}) 
-                    },
-                    series: { connect: series
+                        .map(m => {return {movieId: m.id, watchGroupId: watchgroup.id}}) 
+                }),
+                prisma.watchGroupSeries.createMany({
+                    data: series
                         .filter((_s, i) => i < series.length-2)
-                        .map(s => {return {id: s.id}}) 
-                    },
-                    // users[0] = creator
-                    // users[1] = invited, not accepted
-                    // users[..i] = accepted
-                    // users[last] = not invited
-                    users: { createMany: { data: 
-                        users.filter((_u, i) => i != 0 && i != users.length - 1).map((u, i) => {
+                        .map(m => {return {seriesId: m.id, watchGroupId: watchgroup.id}}) 
+                }),
+                // users[0] = creator
+                // users[1] = invited, not accepted
+                // users[..i] = accepted
+                // users[last] = not invited
+                prisma.watchGroupUser.createMany({
+                    data: users
+                        .filter((_u, i) => i != 0 && i != users.length - 1)
+                        .map((u, i) => {
                             return {
                                 userId: u.details.id,
-                                accepted: i == 0 ? false : true
-                            }
+                                accepted: i == 0 ? false : true,
+                                watchGroupId: watchgroup.id
+                            } as WatchGroupUserCreateManyInput 
                         })
-                    }}
-                }
-            })
+                })
+                    
+            ])
         })
 
         afterAll(async () => {
             await Promise.all([
-                prisma.watchGroup.update({where: {id: watchgroup.id},
-                    data: {
-                        movies: { disconnect: movies.map(m => {return {id: m.id}}) },
-                        series: { disconnect: series.map(s => {return {id: s.id}}) }
-                    }
-                }),
+                prisma.watchGroupMovie.deleteMany(),
+                prisma.watchGroupSeries.deleteMany(),
                 prisma.watchGroupUser.deleteMany({ where: {userId: {not: users[0]?.details.id as number}}})
             ])
         })
 
         test("shape and pagination", async () => {
-            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}`)
+            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
             expect(res?.status).toBe(200)
             expect(res?.body.data.movies).toEqual(expect.any(Array))
             expect(res?.body.data.series).toEqual(expect.any(Array))
@@ -812,7 +941,7 @@ describe("watchgroup read and updates", () => {
                 ["lastSeriesId", res?.body.data.series[res?.body.data.series.length-1].id]
             ])
 
-            const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}?${searchParam.toString()}`)
+            const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media?${searchParam.toString()}`)
             expect(paginatedRes?.body.data.movies).toHaveLength(movies.length-20-2)
             expect(paginatedRes?.body.data.series).toHaveLength(series.length-20-2)
             paginatedRes?.body.data.movies.forEach((movie: any) => {
@@ -845,7 +974,7 @@ describe("watchgroup read and updates", () => {
             const searchParam = new URLSearchParams([
                 ["search", movies[21]?.originalTitle as string]
             ])
-            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}?${searchParam.toString()}`)
+            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media?${searchParam.toString()}`)
             expect(res?.status).toBe(200)
             expect(res?.body.data.movies).toHaveLength(1)
             expect(res?.body.data.movies[0].title).toBe(movies[21]?.title)
@@ -853,12 +982,12 @@ describe("watchgroup read and updates", () => {
         })
 
         test("non-member read", async () => {
-            const res = await users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}`)
+            const res = await users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
             expect(res?.status).toBe(404)
         })
 
         test("non-accepted read", async () => {
-            const res = await users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}`)
+            const res = await users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
             expect(res?.status).toBe(403)
         })
     })

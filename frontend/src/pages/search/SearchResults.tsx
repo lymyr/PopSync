@@ -1,11 +1,12 @@
 import { useLocation, useParams } from "react-router";
 import HeaderSection from "../../components/HeaderSection";
 import { useEffect, useState } from "react";
-import type { TmdbSearchResult } from "./components/TmdbResults";
 import TmdbResults from "./components/TmdbResults";
 import SectionText from "../../components/SectionText";
 import type { SearchData } from "../../components/Header";
-import UserResults, { type UserSearchResult } from "./components/UserResults";
+import UserResults from "./components/UserResults";
+import type { TmdbMovieSearch } from "../../types/tmdb/Movies";
+import type {  TmdbSeriesSearch } from "../../types/tmdb/Series";
 
 export interface State {
     loading: boolean;
@@ -13,7 +14,7 @@ export interface State {
 }
 
 export type SearchState = {
-    results: TmdbSearchResult[] | UserSearchResult[];
+    results: TmdbMovieSearch[] | TmdbSeriesSearch[];
     canFetch: boolean;
     page: number;
     lastUserId: number | null;

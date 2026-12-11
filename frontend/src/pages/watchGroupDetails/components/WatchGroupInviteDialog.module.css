@@ -1,0 +1,10 @@
+.container {
+    padding: var(--inline-space);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.container > button {
+    margin-left: auto;
+}

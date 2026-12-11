@@ -1,6 +1,6 @@
 import { useState } from "react";
 import HeaderSection from "../../components/HeaderSection";
-import WatchGroupListContext, { type WatchGroup } from "../../features/watchGroup/contexts/watchGroupListContext";
+import WatchGroupListContext, { type WatchGroup } from "../../features/watchGroup/contexts/WatchGroupListContext";
 import WatchGroupForm from "./components/WatchGroupForm";
 import WatchGroupList from "./components/WatchGroupList";
 

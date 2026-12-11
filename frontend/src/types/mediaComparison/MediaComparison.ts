@@ -11,28 +11,15 @@ interface UserWatchlist {
     dateUpdated: string;
 }
 
-interface MovieComparison extends Movie {
+export interface MovieComparison extends Movie {
     users: UserWatchlist[]
 }
 
-interface SeriesComparison extends Series {
+export interface SeriesComparison extends Series {
     users: UserWatchlist[]
-}
-
-export interface TypedMovieComparison extends MovieComparison {
-    type: "movie"
-}
-
-export interface TypedSeriesComparison extends SeriesComparison {
-    type: "series"
 }
 
 export interface MediaComparison {
     movies: MovieComparison[]
     series: SeriesComparison[]
-}
-
-export interface TypedMediaComparsion {
-    movies: TypedMovieComparison[]
-    series: TypedSeriesComparison[]
 }

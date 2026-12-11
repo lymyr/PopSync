@@ -1,0 +1,28 @@
+.container {
+    height: 100%;
+    padding: var(--content-padding);
+}
+
+.profileContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    margin-bottom: 40px;
+}
+
+.profileContainer :global(.profile) {
+    --size: 80px;
+}
+
+.buttonContainer {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.buttonContainer button {
+    padding: 6px 12px;
+}

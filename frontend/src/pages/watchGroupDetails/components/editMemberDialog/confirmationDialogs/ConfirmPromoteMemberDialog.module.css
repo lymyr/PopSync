@@ -1,0 +1,18 @@
+.container {
+    composes: container from "./ConfirmRemoveMemberDialog.module.css"
+}
+
+.inputLabel {
+    composes: inputLabel from "./ConfirmRemoveMemberDialog.module.css"
+}
+
+.buttonContainer {
+    composes: buttonContainer from "./ConfirmRemoveMemberDialog.module.css"
+}
+
+.container p {
+    font-weight: 600;
+}
+.container ul {
+    padding-left: 24px;
+}

@@ -1,34 +1,14 @@
 import type React from "react";
 import { useContext, useEffect } from "react";
-import authFetch from "../../../features/auth/utils/authFetch";
 import removeNullType from "../../../features/generic/utils/removeNullType";
 import UserContext from "../../../features/auth/contexts/UserContext";
 import styles from "./TmdbResults.module.css"
 import { Link } from "react-router";
 import type { SearchState } from "../SearchResults";
 import SectionText from "../../../components/SectionText";
-
-interface CommonTmdb {
-    id: number;
-    poster_path: string;
-    backdrop_path: string;
-}
-
-interface TmdbMovieSearchResult extends CommonTmdb {
-    type: "movie";
-    title: string;
-    original_title: string;
-    release_date: string;
-}
-
-interface TmdbSeriesSearchResult extends CommonTmdb {
-    type: "series";
-    name: string;
-    original_name: string;
-    first_air_date: string;
-}
-
-export type TmdbSearchResult = TmdbMovieSearchResult | TmdbSeriesSearchResult
+import handleFetchMedia from "../../../features/tmdb/handlers/handleFetchMedia";
+import type { TmdbSeriesSearch } from "../../../types/tmdb/Series";
+import type { TmdbMovieSearch } from "../../../types/tmdb/Movies";
 
 type Props = {
     searchState: SearchState
@@ -54,38 +34,24 @@ export default function TmdbResults({
     const {setUser} = removeNullType(useContext(UserContext))
 
     useEffect(() => {
-        const searchParams = new URLSearchParams([
-            ["query", searchQ],
-            ["page", searchState.page.toString()],
-            ["type", filter],
-        ])
         const controller = new AbortController();
         setLoading(true);
         setError(null);
         (async () => {
             try {
-                const res = await authFetch(
-                    `/v1/media?${searchParams.toString()}`, 
-                    setUser, 
-                    {signal: controller.signal}
-                )
-                if (res.ok) {
-                    const json = await res.json() as {data: {results: TmdbSearchResult[]}}
+                const res = await handleFetchMedia(searchQ, searchState.page.toString(), filter, setUser, {signal: controller.signal})
+                if (!("error" in res)) {
                     setSearchState({
                         ...searchState,
                         results: [
                             ...searchState.page > 1 ? searchState.results : [], 
-                            ...json.data.results.map(r => {
-                                if (filter == "movies")
-                                    return {...r, type: "movie"} as TmdbMovieSearchResult
-                                return {...r, type: "series"} as TmdbSeriesSearchResult
-                            })
-                        ] as TmdbSearchResult[],
-                        canFetch: !(json.data.results.length < 20),
+                            ...res.data
+                        ] as TmdbSeriesSearch[] | TmdbMovieSearch[],
+                        canFetch: res.canFetch,
                     })
                 }
                 else
-                    throw new Error("something went wrong")
+                    throw new Error(res.error)
                 /* 
                     CAUTION: havent tested this thoroughly 
 
@@ -96,6 +62,7 @@ export default function TmdbResults({
                     this should be okay (i think) since error is the first condition before checking if state is loading
                 */
                 setLoading(false)
+                setError(null)
             }
             catch(e) {
                 if (e instanceof Error && e.name != "AbortError") 
@@ -120,7 +87,7 @@ export default function TmdbResults({
                             // todo: optimize image by using srcset
                             // todo: add media details page
                             searchState.results.map((r) => {
-                                if (r.type == "movie")
+                                if ("title" in r)
                                     return (
                                         <li key={r.id} className={styles.mediaItem}>
                                             <Link to={`/media/movies/${r.id}`}>
@@ -135,7 +102,7 @@ export default function TmdbResults({
                                             </Link>
                                         </li>
                                     )
-                                else if (r.type == "series")
+                                else if ("name" in r)
                                     return (
                                         <li key={r.id} className={styles.mediaItem}>
                                             <Link to={`/media/series/${r.id}`}>

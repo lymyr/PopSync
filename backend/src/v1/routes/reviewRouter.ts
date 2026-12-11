@@ -3,9 +3,9 @@ import { deleteReview, getReview, getTimeline, postReview, updateReview } from "
 import isAuth from "../../middleware/auth/isAuth.ts";
 import ReviewValidation from "../../middleware/validation/ReviewValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import handleUniqueReview from "../../middleware/errorHandlers/handleUniqueReview.ts";
 import commentRouter from "./review-subroutes/commentRouter.ts";
 import likeRouter from "./review-subroutes/likeRouter.ts";
+import handlePrismaError from "../../middleware/errorHandlers/handlePrismaError.ts";
 
 const reviewRouter = Router()
 reviewRouter.use(isAuth)
@@ -18,7 +18,7 @@ reviewRouter.post("/",
     ReviewValidation.post,
     throwerHelper,
     postReview,
-    handleUniqueReview,
+    handlePrismaError,
 )
 
 reviewRouter.get("/:id",
