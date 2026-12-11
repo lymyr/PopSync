@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts";
-import type { Movie, Series, WatchGroup, WatchStatus } from "../../../../generated/prisma/client.ts";
-import { type JsonValue, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
+import type { Movie, Series, WatchGroup, WatchGroupMovie, WatchGroupSeries, WatchStatus } from "../../../../generated/prisma/client.ts";
+import { type JsonValue, type WatchGroupMovieCreateManyInput, type WatchGroupSeriesCreateManyInput, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import tmdb from "../../../lib/tmdb.ts";
@@ -25,8 +25,6 @@ beforeAll(async () => {
     const seriesArr: cSeries[] = []
     const moviesArr: cMovie[] = []
     for (let i = 0; i < 25; i++) {
-        if (i == TmdbMockPayloads.movieDetails.id || i == TmdbMockPayloads.seriesDetails.id)
-            throw new Error("please change tmdb mock details id")
         seriesArr.push({
             id: i,
             name: `series ${999-i}`,
@@ -851,18 +849,54 @@ describe("watchgroup read and updates", () => {
         })
     })
     
-    describe("compare movie/series ratings", () => {
+    describe("media reads and comparison", () => {
         beforeAll(async () => {
             await Promise.all([
                 prisma.watchGroupMovie.createMany({
                     data: movies
-                        .filter((_m, i) => i < movies.length-2)
-                        .map(m => {return {movieId: m.id, watchGroupId: watchgroup.id}}) 
+                        .filter((_m, i) => i < movies.length-2) // last 2 movies arent included
+                        .map((m, i) => {
+                            return {
+                                movieId: m.id, 
+                                status: "IN_PROGRESS",
+                                watchGroupId: watchgroup.id,
+                                dateAdded:
+                                    i % 3 == 0 ? 
+                                        new Date(2000, 6, 7) : 
+                                    i % 5 == 0 ?
+                                        new Date(2001, 6, 7) :
+                                        new Date(1967, 6, 7),
+                                dateUpdated:
+                                    i % 3 == 0 ? 
+                                        new Date(2000, 6, 7) : 
+                                    i % 5 == 0 ?
+                                        new Date(2001, 6, 7) :
+                                        new Date(1967, 6, 7),
+                            } satisfies WatchGroupMovieCreateManyInput
+                        }) 
                 }),
                 prisma.watchGroupSeries.createMany({
                     data: series
-                        .filter((_s, i) => i < series.length-2)
-                        .map(m => {return {seriesId: m.id, watchGroupId: watchgroup.id}}) 
+                        .filter((_s, i) => i < series.length-2) // last 2 series arent included
+                        .map((m, i) => {
+                            return {
+                                seriesId: m.id, 
+                                watchGroupId: watchgroup.id,
+                                status: "DROPPED",
+                                dateAdded:
+                                    i % 3 == 0 ? 
+                                        new Date(2000, 6, 7) : 
+                                    i % 5 == 0 ?
+                                        new Date(2001, 6, 7) :
+                                        new Date(1967, 6, 7),
+                                dateUpdated: 
+                                    i % 3 == 0 ? 
+                                        new Date(2000, 6, 7) : 
+                                    i % 5 == 0 ?
+                                        new Date(2001, 6, 7) :
+                                        new Date(1967, 6, 7),
+                            } satisfies WatchGroupSeriesCreateManyInput
+                        }) 
                 }),
                 // users[0] = creator
                 // users[1] = invited, not accepted
@@ -891,82 +925,100 @@ describe("watchgroup read and updates", () => {
             ])
         })
 
-        test("shape and pagination", async () => {
-            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
-            expect(res?.status).toBe(200)
-            expect(res?.body.data.movies).toEqual(expect.any(Array))
-            expect(res?.body.data.series).toEqual(expect.any(Array))
+        describe("watch group media", () => {
+            const takeAmount = 20;
 
-            // search BOOKMARK CHECKS in this file for more info
-            res?.body.data.movies.forEach((m: any) => {
-                if (movies.slice(0, 3).map(mElem => mElem.title).includes(m.title)) {
-                    m.users.forEach((u: any) => {
-                        if (u.username == "user1") 
-                            expect(u.rating).toBeNull()
-                        else 
-                            expect(u.rating).toEqual(Number(u.username.at(-1)) + 1) 
-                    })
-                }
-                else
-                    m.users.forEach((u: any) => { expect(u.rating).toEqual(Number(u.username.at(-1)) + 1) })
-            })
-            res?.body.data.series.forEach((s: any) => {
-                if (series.slice(0, 3).map(sElem => sElem.name).includes(s.name)) {
-                    s.users.forEach((u: any) => {
-                        if (u.username == "user1") 
-                            expect(u.rating).toBeNull()
-                        else 
-                            expect(u.rating).toEqual(Number(u.username.at(-1)) + 1) 
-                    })
-                }
-                else
-                    s.users.forEach((u: any) => { expect(u.rating).toEqual(Number(u.username.at(-1)) + 1) })
+            test("returns paginated view ordered by date updated", async () => {
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list`)
+                expect(res?.status).toBe(200)
+                expect(res?.body.data.watchGroupSeries.length).toBe(takeAmount)
+                expect(res?.body.data.watchGroupMovies.length).toBe(takeAmount)
+                expect(res?.body.data.watchGroupSeries[0].seriesId).toBe(series[5]?.id) // latest dateAdded with id sort
+                expect(res?.body.data.watchGroupMovies[0].movieId).toBe(movies[5]?.id)
+
+                const firstMovies = res?.body.data.watchGroupMovies.map((m: WatchGroupMovie) => m.movieId)
+                const firstSeries = res?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)
+
+                const params = new URLSearchParams()
+                params.append("lastMovieId", res?.body.data.watchGroupMovies.at(-1).movieId)
+                params.append("lastSeriesId", res?.body.data.watchGroupSeries.at(-1).seriesId)
+
+                // note: series and movie length is 25
+                // last 2 arent included (see beforeAll in this describe block)
+                const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${params.toString()}`)
+                expect(paginatedRes?.status).toBe(200)
+                expect(paginatedRes?.body.data.watchGroupMovies.length).toBe(3)
+                expect(paginatedRes?.body.data.watchGroupSeries.length).toBe(3)
+
+                const secMovies = paginatedRes?.body.data.watchGroupMovies.map((m: WatchGroupMovie) => m.movieId)
+                const secSeries = paginatedRes?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)
+
+                const wgMovies = await prisma.watchGroupMovie.findMany({ orderBy: [
+                    {dateUpdated: "desc"},
+                    {dateAdded: "desc"},
+                    {movieId: "asc"}
+                ]})
+                const wgSeries = await prisma.watchGroupSeries.findMany({ orderBy: [
+                    {dateUpdated: "desc"},
+                    {dateAdded: "desc"},
+                    {seriesId: "asc"}
+                ]})
+                
+                expect([...firstMovies, ...secMovies]).toEqual(wgMovies.map(m => m.movieId))
+                expect([...firstSeries, ...secSeries]).toEqual(wgSeries.map(s => s.seriesId))
             })
 
-            // shouldn't include non members and users who haven't accepted yet
-            expect(res?.body.data.movies[0].users).toHaveLength(users.length-2)
-            res?.body.data.movies[0].users.forEach((u: any) => {
-                users.filter((_u, i) => i == 1 || i == users.length - 1).map((u) => u.details.id).forEach(filteredIds => {
-                    expect(u.id).not.toBe(filteredIds)
+            test("returns search results", async () => {
+                const search = new URLSearchParams({"search": `99`}) // series 999 - series 990
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
+                expect(res?.body.data.watchGroupSeries.length).toBe(10)
+                expect(res?.body.data.watchGroupMovies.length).toBe(0)
+                expect(res?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)).toEqual(expect.arrayContaining(series.slice(0, 10).map(s => s.id)))
+            })
+
+            test("filters by watch status", async () => {
+                // all movies are in_progress, all series are dropped
+                await prisma.watchGroupSeries.updateMany({ where: {seriesId: series[0]?.id as number}, data: {status: "PLANNED"}})
+
+                const search = new URLSearchParams({"watchStatus": `planned`}) 
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
+                expect(res?.body.data.watchGroupSeries.length).toBe(1)
+                expect(res?.body.data.watchGroupMovies.length).toBe(0)
+                expect(res?.body.data.watchGroupSeries[0].seriesId).toBe(series[0]?.id)
+
+                search.set("watchStatus", "in_progress")
+                const res2 = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
+                expect(res2?.body.data.watchGroupSeries.length).toBe(0)
+                expect(res2?.body.data.watchGroupMovies.length).toBe(20)
+                
+                await prisma.watchGroupSeries.updateMany({ 
+                    where: {seriesId: series[0]?.id as number}, 
+                    data: {status: "WATCHED", dateUpdated: new Date(2001, 6, 7)} // match this with beforeAll in this describe block
                 })
             })
-            res?.body.data.series[0].users.forEach((u: any) => {
-                users.filter((_u, i) => i == 1 || i == users.length - 1).map((u) => u.details.id).forEach(filteredIds => {
-                    expect(u.id).not.toBe(filteredIds)
-                })
-            })
 
-            const searchParam = new URLSearchParams([
-                ["lastMovieId", res?.body.data.movies[res?.body.data.movies.length-1].id],
-                ["lastSeriesId", res?.body.data.series[res?.body.data.series.length-1].id]
-            ])
 
-            const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media?${searchParam.toString()}`)
-            expect(paginatedRes?.body.data.movies).toHaveLength(movies.length-20-2)
-            expect(paginatedRes?.body.data.series).toHaveLength(series.length-20-2)
-            paginatedRes?.body.data.movies.forEach((movie: any) => {
-                expect(res?.body.data.movies).toEqual(expect.not.arrayContaining([movie]))
-            })
-            paginatedRes?.body.data.series.forEach((paginatedSeries: any) => {
-                expect(res?.body.data.series).toEqual(expect.not.arrayContaining([paginatedSeries]))
-            })
+            test("returns by /:mediaType", async () => {
+                const resMovies = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies`)
+                expect(resMovies?.status).toBe(200)
+                expect(resMovies?.body.data).toEqual(expect.any(Array))
+                expect(resMovies?.body.data[0].movieId).toBe(movies[5]?.id) // latest dateAdded with id sort
 
-            // see beforeAll of this describe block
-            movies.filter((_m, i) => i >= movies.length-2).forEach(m => {
-                expect([
-                    // oxlint-disable-next-line no-unsafe-optional-chaining
-                    ...paginatedRes?.body.data.movies.map((m: any) => {return {id: m.id}}), 
-                    // oxlint-disable-next-line no-unsafe-optional-chaining
-                    ...res?.body.data.movies.map((m: any) => {return {id: m.id}})
-                ]).toEqual(expect.not.arrayContaining([{id: m.id}]))
+                const resSeries = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series`)
+                expect(resSeries?.status).toBe(200)
+                expect(resSeries?.body.data).toEqual(expect.any(Array))
+                expect(resSeries?.body.data[0].seriesId).toBe(series[5]?.id) // latest dateAdded with id sort
             })
-            series.filter((_s, i) => i >= movies.length-2).forEach(s => {
-                expect([
-                    // oxlint-disable-next-line no-unsafe-optional-chaining
-                    ...paginatedRes?.body.data.series.map((s: any) => s.id), 
-                    // oxlint-disable-next-line no-unsafe-optional-chaining
-                    ...res?.body.data.series.map((s: any) => s.id)
-                ]).toEqual(expect.not.arrayContaining([s.id]))
+        })
+
+        describe("get user and media details", () => {
+            test.todo("returns movie details", async () => {})
+            test.todo("returns series details")
+
+            describe("user assertions", () => {
+                test.todo("user pagination")
+                test.todo("search users within movie view")
+                test.todo("search users within series view")
             })
         })
 

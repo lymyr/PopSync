@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.ts";
 import type { BodyPayload } from "../../middleware/validation/WatchListValidation.ts";
-import compareWatchlist from "../../services/watchlist/compareWatchlist.ts";
+import compareWatchlist from "../../services/watchlist/queryWatchlist.ts";
 
 export async function getWatchList(req: Request<{userId: number}, {}, {}, {search: string | undefined}>, res: Response) {
     const data = await compareWatchlist(req.user?.id as number, [req.params.userId], {

@@ -122,5 +122,5 @@ export default class WatchListValidation extends Validation {
             req.lastSeries = series
         })
     private static search = query("search").if(s => s !== undefined).isString().trim()
-    static comparisonPagination = [this.lastMovieId, this.lastSeriesId, this.search]
+    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search]
 }

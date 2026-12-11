@@ -2,10 +2,10 @@ import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.ts";
 import type { WatchgroupBodyType } from "../../middleware/validation/WatchgroupValidation.ts";
 import addMedia from "../../services/watchgroup/addMedia.ts";
-import compareWatchlist from "../../services/watchlist/compareWatchlist.ts";
-import type { WatchGroupFindManyArgs } from "../../../generated/prisma/models.ts";
+import type { WatchGroupFindManyArgs, WatchGroupMovieFindManyArgs, WatchGroupSeriesFindManyArgs } from "../../../generated/prisma/models.ts";
 import type { DefaultArgs } from "@prisma/client/runtime/client";
 import queryWatchGroupMembers from "../../services/watchgroup/queryWatchGroupMembers.ts";
+import type { WatchStatus } from "../../../generated/prisma/enums.ts";
 
 export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>, res: Response) {
     const data = await prisma.watchGroup.create({
@@ -183,15 +183,114 @@ export async function removeSeriesFromWatchgroup(req: Request<{id: number, serie
     res.sendStatus(200)
 }
 
-export async function compareMedia(req: Request<{id: number}, {}, {}, {search?: string}>, res: Response) {
-    const data = await compareWatchlist(
-        req.user?.id as number, 
-        {watchgroupId: req.params.id},
-        {
-            lastMovie: req.lastMovie,
-            lastSeries: req.lastSeries,
-            search: req.query.search
+export async function getWatchGroupMedia(
+    req: Request<{id: number, mediaType?: "movies" | "series"}, {}, {}, {
+        lastMovieId?: string, 
+        lastSeriesId?: string, 
+        search?: string,
+        watchStatus?: WatchStatus
+    }>, 
+    res: Response
+) {
+    const baseMovieQuery: WatchGroupMovieFindManyArgs<DefaultArgs> = {
+        where: {watchGroupId: req.params.id},
+        take: 20,
+        include: {
+            movie: {
+                select: {
+                    id: true,
+                    title: true,
+                    originalTitle: true,
+                    posterPath: true,
+                    backdropPath: true,
+                    releaseDate: true,
+                    voteAverage: true,
+                }
+            }
+        },
+        orderBy: [
+            {dateUpdated: "desc"},
+            {dateAdded: "desc"},
+            {movieId: "asc"}
+        ]
+    }
+
+    const baseSeriesQuery: WatchGroupSeriesFindManyArgs<DefaultArgs> = {
+        where: {watchGroupId: req.params.id},
+        take: 20,
+        include: {
+            series: {
+                select: {
+                    id: true,
+                    name: true,
+                    originalName: true,
+                    posterPath: true,
+                    backdropPath: true,
+                    firstAirDate: true,
+                    voteAverage: true,
+                }
+            }
+        },
+        orderBy: [
+            {dateUpdated: "desc"},
+            {dateAdded: "desc"},
+            {seriesId: "asc"}
+        ]
+    }
+
+    if (req.query.lastMovieId) {
+        baseMovieQuery.cursor = {watchGroupId_movieId: {
+            watchGroupId: req.params.id,
+            movieId: Number(req.query.lastMovieId)
+        }}
+        baseMovieQuery.skip = 1
+    }
+    if (req.query.lastSeriesId) {
+        baseSeriesQuery.cursor = {watchGroupId_seriesId: {
+            watchGroupId: req.params.id,
+            seriesId: Number(req.query.lastSeriesId)
+        }}
+        baseSeriesQuery.skip = 1
+    }
+
+    if (req.query.search) {
+        baseMovieQuery.where = { ...baseMovieQuery.where,
+            movie: {
+                OR: [
+                    {title: {mode: "insensitive", contains: req.query.search}},
+                    {originalTitle: {mode: "insensitive", contains: req.query.search}}
+                ]
+            }
         }
-    )
-    res.json({ data })
+        baseSeriesQuery.where = { ...baseSeriesQuery.where,
+            series: {
+                OR: [
+                    {name: {mode: "insensitive", contains: req.query.search}},
+                    {originalName: {mode: "insensitive", contains: req.query.search}}
+                ]
+            }
+        }
+    }
+
+    if (req.query.watchStatus) {
+        const status = req.query.watchStatus.toUpperCase() as WatchStatus // already validated in WatchGroupValidation.ts
+        baseMovieQuery.where = {...baseMovieQuery.where, status}
+        baseSeriesQuery.where = {...baseSeriesQuery.where, status}
+    }
+    
+    if (req.params.mediaType === 'movies') {
+        const data = await prisma.watchGroupMovie.findMany(baseMovieQuery)
+        return res.json({data})
+    }
+    else if (req.params.mediaType === "series") {
+        const data = await prisma.watchGroupSeries.findMany(baseSeriesQuery)
+        return res.json({data})
+    }
+
+    const [watchGroupMovies, watchGroupSeries] = await Promise.all([
+        prisma.watchGroupMovie.findMany(baseMovieQuery),
+        prisma.watchGroupSeries.findMany(baseSeriesQuery),
+    ])
+
+    res.json({ data: { watchGroupMovies, watchGroupSeries } })
 }

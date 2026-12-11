@@ -2,8 +2,7 @@ import { Router } from "express";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import WatchgroupValidation from "../../middleware/validation/WatchgroupValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, compareMedia, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMembers, getWatchGroups, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
-import WatchListValidation from "../../middleware/validation/WatchListValidation.ts";
+import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroups, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
 import handlePrismaError from "../../middleware/errorHandlers/handlePrismaError.ts";
 
 const watchgroupRouter = Router()
@@ -32,20 +31,29 @@ watchgroupRouter.get("/:id",
 )
 
 watchgroupRouter.get("/:id/users",
+    WatchgroupValidation.id(),
     WatchgroupValidation.isMember(),
     throwerHelper,
     getWatchGroupMembers
 )
 
-watchgroupRouter.get("/:id/media",
+watchgroupRouter.get("/:id/media-list",
     WatchgroupValidation.isMember(),
-    WatchListValidation.comparisonPagination,
+    WatchgroupValidation.queryParams,
     throwerHelper,
-    compareMedia
+    getWatchGroupMedia
+)
+
+watchgroupRouter.get("/:id/media-list/:mediaType",
+    WatchgroupValidation.isMember(),
+    WatchgroupValidation.mediaType,
+    WatchgroupValidation.queryParams,
+    throwerHelper,
+    getWatchGroupMedia
 )
 
 watchgroupRouter.put("/:id/invite",
-     WatchgroupValidation.id(),
+    WatchgroupValidation.id(),
     acceptWatchgroupInvite
 )
 

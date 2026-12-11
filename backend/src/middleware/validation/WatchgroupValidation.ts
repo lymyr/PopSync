@@ -2,6 +2,7 @@ import { body, param, query } from "express-validator"
 import Validation from "./Validation.ts"
 import { prisma } from "../../lib/prisma.ts"
 import type { Request } from "express"
+import type { WatchStatus } from "../../../generated/prisma/enums.ts";
 
 export interface WatchgroupBodyType {
     name: string;
@@ -90,4 +91,22 @@ export default class WatchgroupValidation extends Validation {
             }
             req.foundUser = wgUser.user
         })
+    
+    private static lastMovieId = query("lastMovieId").if(id => id !== undefined).isInt()
+    private static lastSeriesId = query("lastSeriesId").if(id => id !== undefined).isInt()
+    private static search = query("search").if(s => s !== undefined).isString()
+    private static watchStatus = query("watchStatus").if(s => s !== undefined).isString().toUpperCase()
+        .custom(s => {
+            switch(s) {
+                case "IN_PROGRESS" satisfies WatchStatus:
+                case "WATCHED" satisfies WatchStatus:
+                case "DROPPED" satisfies WatchStatus:
+                case "PLANNED" satisfies WatchStatus:
+                    return true
+                default:
+                    return false
+            }
+        }).withMessage("Invalid watchStatus. Expected 'in_progress', 'watched', 'dropped', or 'planned'")
+    static mediaType = param("mediaType").isString().custom(val => val === "series" || val === "movies").withMessage("expected /:mediaType to be 'movies' or 'series'")
+    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search, this.watchStatus]
 }

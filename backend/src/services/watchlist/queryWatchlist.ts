@@ -143,7 +143,7 @@ type query = {
 }
 
 // todo: add return order by dateUpdated in watch group and in watchlist
-export default async function compareWatchlist(
+export default async function queryWatchlist(
     validatedCurrentUserId: number, 
     toCompareWithValidatedUserIds?: number[],
     query?: query

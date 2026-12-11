@@ -7,7 +7,7 @@ const watchlistRouter = Router({mergeParams: true})
 
 watchlistRouter.get("/", 
     WatchListValidation.canAccess,
-    WatchListValidation.comparisonPagination,
+    WatchListValidation.queryParams,
     throwerHelper,
     getWatchList
 )
