@@ -41,25 +41,12 @@ interface QueryTaskType extends Array<Promise<any>> {
     1: Promise<WatchlistSeriesComparisonTypes[]>
 }
 
-type ToCompare = 
-    {validatedUserIds?: never; watchgroupId: number} | 
-    {validatedUserIds: number[]; watchgroupId?: never}
-
 class RawQueries {
     private static maxReturn: number = 20
 
-    static getMovies = (currentUserId: number, froms: ToCompare, lastMovie: Movie | undefined, search: boolean) => {
-        const stringUserIds = froms.validatedUserIds ? [currentUserId, ...froms.validatedUserIds].join(", ") : currentUserId
+    static getMovies = (currentUserId: number, validatedUserIds: number[] | undefined, lastMovie: Movie | undefined, search: boolean) => {
+        const stringUserIds = [currentUserId, ...validatedUserIds ? validatedUserIds : []].join(", ")
         return `
-            ${ froms.watchgroupId ?
-                `
-                    WITH users_from_watch_group AS (
-                        SELECT wg_user.user_id FROM watch_group_user AS wg_user WHERE 
-                            wg_user.watch_group_id = ${froms.watchgroupId} AND
-                            wg_user.accepted = true
-                    )
-                ` : ""
-            }
             SELECT 
                 m.id, 
                 m.title, 
@@ -86,24 +73,13 @@ class RawQueries {
                     LEFT JOIN watchlist_movie AS inner_wlm ON
                         u.id = inner_wlm.user_id
                         AND inner_wlm.movie_id = m.id
-                    WHERE u.id IN (${froms.watchgroupId ? 
-                        "SELECT users_from_watch_group.user_id FROM users_from_watch_group" 
-                        : stringUserIds})
+                    WHERE u.id IN (${stringUserIds})
                 ) AS users
             FROM movie AS m
             INNER JOIN watchlist_movie AS wlm ON 
                 m.id = wlm.movie_id 
-                ${froms.watchgroupId ? 
-                    `AND m.id IN (
-                        SELECT wg.movie_id FROM watch_group_movie AS wg
-                            WHERE wg.watch_group_id = ${froms.watchgroupId}
-                    )` :
-                    ""
-                }
             WHERE
-                wlm.user_id IN (${froms.watchgroupId ? 
-                    "SELECT users_from_watch_group.user_id FROM users_from_watch_group" 
-                    : froms.validatedUserIds?.join(", ")})
+                wlm.user_id IN (${validatedUserIds ? validatedUserIds.join(", ") : currentUserId})
                 ${lastMovie ?
                     `AND m.id > ${lastMovie.id}
                     ` : ""}
@@ -114,18 +90,9 @@ class RawQueries {
         `
     }
 
-    static getSeries = (currentUserId: number, froms: ToCompare, lastSeries: Series | undefined, search: boolean) => {
-        const stringUserIds = froms.validatedUserIds ? [currentUserId, ...froms.validatedUserIds].join(", ") : currentUserId
+    static getSeries = (currentUserId: number, validatedUserIds: number[] | undefined, lastSeries: Series | undefined, search: boolean) => {
+        const stringUserIds = [currentUserId, ...validatedUserIds ? validatedUserIds : []].join(", ")
         return `
-            ${ froms.watchgroupId ?
-                `
-                    WITH users_from_watch_group AS (
-                        SELECT wg_user.user_id FROM watch_group_user AS wg_user WHERE 
-                            wg_user.watch_group_id = ${froms.watchgroupId} AND
-                            wg_user.accepted = true
-                    )
-                ` : ""
-            }
             SELECT
                 s.id, 
                 s.name, 
@@ -152,24 +119,13 @@ class RawQueries {
                     LEFT JOIN watchlist_series AS inner_wls ON
                         u.id = inner_wls.user_id
                         AND inner_wls.series_id = s.id
-                    WHERE u.id IN (${froms.watchgroupId ? 
-                        "SELECT users_from_watch_group.user_id FROM users_from_watch_group" 
-                        : stringUserIds})
+                    WHERE u.id IN (${stringUserIds})
                 ) AS users
             FROM series AS s
             INNER JOIN watchlist_series AS wls ON 
                 s.id = wls.series_id
-                ${froms.watchgroupId ? 
-                    `AND s.id IN (
-                        SELECT wg.series_id FROM watch_group_series AS wg
-                            WHERE wg.watch_group_id = ${froms.watchgroupId}
-                    )` :
-                    ""
-                }
             WHERE
-                wls.user_id IN (${froms.watchgroupId ? 
-                    "SELECT users_from_watch_group.user_id FROM users_from_watch_group"
-                    : froms.validatedUserIds?.join(", ")})
+                wls.user_id IN (${validatedUserIds ? validatedUserIds.join(", ") : currentUserId})
                 ${lastSeries ?
                     ` AND s.id > ${lastSeries.id}` : ""}
                 ${ search ? "AND (UPPER(s.name) LIKE $1 OR UPPER(s.original_name) LIKE $1)" : "" }
@@ -189,36 +145,35 @@ type query = {
 // todo: add return order by dateUpdated in watch group and in watchlist
 export default async function compareWatchlist(
     validatedCurrentUserId: number, 
-    toCompare: ToCompare,
+    toCompareWithValidatedUserIds?: number[],
     query?: query
 ) {
     // paranoid check in case of sql injection
-    if (toCompare.validatedUserIds) {
-        [validatedCurrentUserId, ...toCompare.validatedUserIds]
-        .map(id => {
-            if (typeof id != "number")
-                throw new Error("userId is not an integer")
-            return id
-        }) 
-    }
+
+    [validatedCurrentUserId, ...toCompareWithValidatedUserIds ? toCompareWithValidatedUserIds : []].map(id => {
+        if (typeof id != "number")
+            throw new Error("userId is not an integer")
+        return id
+    }) 
+    
 
     const queryTasks: QueryTaskType = [
         prisma.$queryRawUnsafe<WatchlistMovieComparisonTypes[]>(
-            RawQueries.getMovies(validatedCurrentUserId, toCompare, query?.lastMovie, false)
+            RawQueries.getMovies(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastMovie, false)
         ),
         prisma.$queryRawUnsafe<WatchlistSeriesComparisonTypes[]>(
-            RawQueries.getSeries(validatedCurrentUserId, toCompare, query?.lastSeries, false)
+            RawQueries.getSeries(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastSeries, false)
         )
     ]
 
     if (query?.search) {
         queryTasks[0] = prisma.$queryRawUnsafe<WatchlistMovieComparisonTypes[]>(
-            RawQueries.getMovies(validatedCurrentUserId, toCompare, query?.lastMovie, true ),
+            RawQueries.getMovies(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastMovie, true ),
             `%${query.search.toUpperCase()}%`
         )
 
         queryTasks[1] = prisma.$queryRawUnsafe<WatchlistSeriesComparisonTypes[]>(
-            RawQueries.getSeries(validatedCurrentUserId, toCompare, query?.lastSeries, true),
+            RawQueries.getSeries(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastSeries, true),
             `%${query?.search.toUpperCase()}%`
         )
     }

@@ -125,7 +125,6 @@ afterAll(async () => {
 
 test("compare watchlist", async () => {
     const res = await users[0]?.agent.get(`/v1/users/${users[1]?.details.id}/watchlist`)
-
     // checks if all users are included in a watchlist even if a user agent doesnt have the media in their watchlist
     expect(res?.body.data.movies[0].users).toEqual(expect.any(Array))
     expect(res?.body.data.series[0].users).toEqual(expect.any(Array))
