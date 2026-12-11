@@ -143,8 +143,18 @@ beforeAll(async () => {
                 isPublic: uI == 3 && sI == 0 ? true : false,
                 movieId: null,
                 seriesId: siri.id,
-                dateAdded: sI % 10 == 0 ? new Date(2000, 6, 7) : new Date(1967, 6, 7),
-                dateUpdated: sI % 10 == 0 ? new Date(2000, 6, 7) : new Date(1967, 6, 7)
+                dateAdded: 
+                    sI % 3 == 0 ? 
+                        new Date(2000, 6, 7) : 
+                    sI % 5 == 0 ?
+                        new Date(2001, 6, 7) :
+                        new Date(1967, 6, 7),
+                dateUpdated: 
+                    sI % 3 == 0 ? 
+                        new Date(2000, 6, 7) : 
+                    sI % 5 == 0 ?
+                        new Date(2001, 6, 7) :
+                        new Date(1967, 6, 7)
             })
         })
     })
