@@ -6,6 +6,8 @@ import type { WatchGroupFindManyArgs, WatchGroupMovieFindManyArgs, WatchGroupSer
 import type { DefaultArgs } from "@prisma/client/runtime/client";
 import queryWatchGroupMembers from "../../services/watchgroup/queryWatchGroupMembers.ts";
 import type { WatchStatus } from "../../../generated/prisma/enums.ts";
+import { baseWatchGroupMovieQuery, baseWatchGroupSeriesQuery } from "../../services/watchgroup/baseWatchGroupMediaQuery.ts";
+import queryWatchGroupUserMovieWatchlist from "../../services/watchgroup/queryWatchGroupUserMovieWatchlist.ts";
 
 export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>, res: Response) {
     const data = await prisma.watchGroup.create({
@@ -59,8 +61,13 @@ export async function getWatchGroupDetails(req: Request<{id: number}>, res: Resp
 }
 
 // todo: add pagination here
-export async function getWatchGroupMembers(req: Request<{id: number}>, res: Response) {
-    const data = await queryWatchGroupMembers(req.params.id)
+export async function getWatchGroupMembers(req: Request<{id: number}, {}, {}, {lastUserId?: string}>, res: Response) {
+    const data = await queryWatchGroupMembers(
+        req.params.id, 
+        req.query.lastUserId ? 
+            Number(req.query.lastUserId) : 
+            undefined
+    )
     res.json({ data })
 }
 
@@ -192,50 +199,15 @@ export async function getWatchGroupMedia(
     }>, 
     res: Response
 ) {
+
     const baseMovieQuery: WatchGroupMovieFindManyArgs<DefaultArgs> = {
-        where: {watchGroupId: req.params.id},
-        take: 20,
-        include: {
-            movie: {
-                select: {
-                    id: true,
-                    title: true,
-                    originalTitle: true,
-                    posterPath: true,
-                    backdropPath: true,
-                    releaseDate: true,
-                    voteAverage: true,
-                }
-            }
-        },
-        orderBy: [
-            {dateUpdated: "desc"},
-            {dateAdded: "desc"},
-            {movieId: "asc"}
-        ]
+        ...baseWatchGroupMovieQuery,
+        where: {watchGroupId: req.params.id}
     }
 
     const baseSeriesQuery: WatchGroupSeriesFindManyArgs<DefaultArgs> = {
-        where: {watchGroupId: req.params.id},
-        take: 20,
-        include: {
-            series: {
-                select: {
-                    id: true,
-                    name: true,
-                    originalName: true,
-                    posterPath: true,
-                    backdropPath: true,
-                    firstAirDate: true,
-                    voteAverage: true,
-                }
-            }
-        },
-        orderBy: [
-            {dateUpdated: "desc"},
-            {dateAdded: "desc"},
-            {seriesId: "asc"}
-        ]
+        ...baseWatchGroupSeriesQuery,
+        where: {watchGroupId: req.params.id}
     }
 
     if (req.query.lastMovieId) {
@@ -294,4 +266,24 @@ export async function getWatchGroupMedia(
     ])
 
     res.json({ data: { watchGroupMovies, watchGroupSeries } })
+}
+
+export async function getWatchGroupMovieDetails(req: Request<{id: number, movieId: number, seriesId?: number}, {}, {}, {lastUserId?: string, search?: string}>, res: Response) {
+    const data = await queryWatchGroupUserMovieWatchlist(
+        req.params.id, 
+        {movieId: req.params.movieId},
+        req.query.lastUserId ? Number(req.query.lastUserId) : undefined,
+        req.query.search
+    )
+    res.json({data})
+}
+
+export async function getWatchGroupSeriesDetails(req: Request<{id: number, seriesId: number}, {}, {}, {lastUserId?: string, search?: string}>, res: Response) {
+    const data = await queryWatchGroupUserMovieWatchlist(
+        req.params.id, 
+        {seriesId: req.params.seriesId},
+        req.query.lastUserId ? Number(req.query.lastUserId) : undefined,
+        req.query.search
+    )
+    res.json({data})
 }

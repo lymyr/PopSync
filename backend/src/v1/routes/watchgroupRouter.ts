@@ -2,8 +2,9 @@ import { Router } from "express";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import WatchgroupValidation from "../../middleware/validation/WatchgroupValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroups, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
+import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroupMovieDetails, getWatchGroups, getWatchGroupSeriesDetails, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
 import handlePrismaError from "../../middleware/errorHandlers/handlePrismaError.ts";
+import { param, query } from "express-validator";
 
 const watchgroupRouter = Router()
 watchgroupRouter.use(isAuth)
@@ -33,6 +34,7 @@ watchgroupRouter.get("/:id",
 watchgroupRouter.get("/:id/users",
     WatchgroupValidation.id(),
     WatchgroupValidation.isMember(),
+    query("lastUserId").if(id => id !== undefined).isInt(),
     throwerHelper,
     getWatchGroupMembers
 )
@@ -43,14 +45,6 @@ watchgroupRouter.get("/:id/media-list",
     throwerHelper,
     getWatchGroupMedia
 )
-
-// watchgroupRouter.get("/:id/media-list/:mediaType",
-//     WatchgroupValidation.isMember(),
-//     WatchgroupValidation.mediaType,
-//     WatchgroupValidation.queryParams,
-//     throwerHelper,
-//     getWatchGroupMedia
-// )
 
 watchgroupRouter.get("/:id/media-list/movies", 
     WatchgroupValidation.isMember(),
@@ -64,6 +58,22 @@ watchgroupRouter.get("/:id/media-list/series",
     WatchgroupValidation.queryParams,
     throwerHelper,
     getWatchGroupMedia
+)
+
+watchgroupRouter.get("/:id/media-list/movies/:movieId", 
+    WatchgroupValidation.isMember(),
+    param("movieId").isInt().toInt(),
+    query("lastUserId").if(id => id !== undefined).isInt(),
+    throwerHelper,
+    getWatchGroupMovieDetails
+)
+
+watchgroupRouter.get("/:id/media-list/series/:seriesId", 
+    WatchgroupValidation.isMember(),
+    param("seriesId").isInt().toInt(),
+    query("lastUserId").if(id => id !== undefined).isInt(),
+    throwerHelper,
+    getWatchGroupSeriesDetails
 )
 
 watchgroupRouter.put("/:id/invite",

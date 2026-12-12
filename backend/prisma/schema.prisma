@@ -241,10 +241,10 @@ enum ConnectionStatus {
 }
 
 enum WatchStatus {
-  PLANNED     @map("planned")
-  IN_PROGRESS @map("in_progress")
-  DROPPED     @map("dropped")
-  WATCHED     @map("watched")
+  PLANNED
+  IN_PROGRESS
+  DROPPED
+  WATCHED
 
   @@map("watch_status")
 }

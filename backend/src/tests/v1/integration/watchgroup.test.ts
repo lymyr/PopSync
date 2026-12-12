@@ -1,10 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { testUserGen, type TestUser } from "../../utils/userGeneration.ts";
-import type { Movie, Series, WatchGroup, WatchGroupMovie, WatchGroupSeries, WatchStatus } from "../../../../generated/prisma/client.ts";
-import { type JsonValue, type WatchGroupMovieCreateManyInput, type WatchGroupSeriesCreateManyInput, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
+import { randomUserGen, testUserGen, type TestUser } from "../../utils/userGeneration.ts";
+import type { Movie, Series, User, WatchGroup, WatchGroupMovie, WatchGroupSeries, WatchStatus } from "../../../../generated/prisma/client.ts";
+import { type JsonValue, type UserCreateManyInput, type WatchGroupMovieCreateManyInput, type WatchGroupSeriesCreateManyInput, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput, type WatchListMovieCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import tmdb from "../../../lib/tmdb.ts";
+import type { WatchGroupUserWatchlistType } from "../../../services/watchgroup/queryWatchGroupUserMovieWatchlist.ts";
 
 let users: TestUser[]
 let series: Series[]
@@ -229,40 +230,89 @@ describe("watchgroup read and updates", () => {
         await prisma.watchGroup.deleteMany()
     })
 
-    test.todo("add pagination for get members")
-    test("get members", async () => {
-        await prisma.watchGroupUser.createMany({
-            data: users
-                .filter((u, i) => i !== 0 && u.details.id != users.at(-1)?.details.id)
-                .map(u => {
-                    return {
-                        userId: u.details.id,
-                        watchGroupId: watchgroup.id,
-                        isAdmin: false,
-                        accepted: true
-                    }
-                })
+    describe("get members", () => {
+        let members: User[]
+        beforeAll(async () => {
+            members = await randomUserGen(30)
+            const tasks = []
+
+            // members[-1] not part of the group
+            // members[25 - length-1] not accepted
+            tasks.push(prisma.watchGroupUser.createMany({
+                data: members
+                    .filter((_u, i) => i < members.length-1)
+                    .map((m, i) => {
+                        return {
+                            watchGroupId: watchgroup.id,
+                            userId: m.id,
+                            accepted: i < 25 ? true : false
+                        } satisfies WatchGroupUserCreateManyInput 
+                    })
+            }))
+
+            // users[-1] not invited
+            // users[1] not accepted
+            tasks.push(prisma.watchGroupUser.createMany({
+                data: users
+                    .filter((_u, i) => i != 0 && i < users.length -1)
+                    .map((m, i) => {
+                        return {
+                            watchGroupId: watchgroup.id,
+                            userId: m.details.id,
+                            accepted: i != 0 ? true : false
+                        } satisfies WatchGroupUserCreateManyInput 
+                    })
+            }))
+
+            await Promise.all(tasks)
         })
 
-        const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
-        expect(res?.status).toBe(200)
-        const data = res?.body.data
-        expect(data.length).toBe(users.length -1)
+        afterAll(async () => {
+            await prisma.watchGroupUser.deleteMany({
+                where: { 
+                    userId: {
+                        in: [
+                            ...members.map(m => m.id),
+                            ...users.filter((_u, i) => i !== 0).map(u => u.details.id)
+                        ]
+                    } 
+                }
+            })
+        })
 
-        // shape test
-        expect(data[0].id).toBeDefined()
-        expect(data[0].username).toBeDefined()
-        expect(data[0].pfpPath).toBeDefined()
-        expect(data[0].isAdmin).toBeDefined()
-        expect(data[0].accepted).toBeDefined()
-        expect(Object.keys(data[0]).length).toBe(5)
+        test("non-member read", async () => {
+            const res = await users.at(-1)?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+            expect(res?.status).toBe(404)
+        })
 
-        // forbidden read
-        const forbiddenRes = await users.at(-1)?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
-        expect(forbiddenRes?.status).toBe(404)
-        
-        await prisma.watchGroupUser.deleteMany({ where: {
-            userId: { not: users[0]?.details.id as number }}
+        test("not accepted read", async () => {
+            const res = await users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+            expect(res?.status).toBe(403)
+        })
+
+        test("return correct payload shape", async () => {
+            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+            expect(res?.status).toBe(200)
+            expect(res?.body.data.length).toBe(20)
+
+            const data = res?.body.data
+            // shape test
+            expect(data[0].id).toBeDefined()
+            expect(data[0].username).toBeDefined()
+            expect(data[0].pfpPath).toBeDefined()
+            expect(data[0].isAdmin).toBeDefined()
+            expect(data[0].accepted).toBeDefined()
+            expect(Object.keys(data[0]).length).toBe(5)
+        })
+
+        test("pagination", async () => {
+            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
+            const query = new URLSearchParams({lastUserId: res?.body.data.at(-1).id})
+            const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users?${query.toString()}`)
+            const wgu = await prisma.watchGroupUser.findMany({where: {watchGroupId: watchgroup.id, accepted: true}, orderBy: {userId: "asc"}})
+
+            // oxlint-disable-next-line no-unsafe-optional-chaining
+            expect([...res?.body.data, ...paginatedRes?.body.data].map(u => u.id)).toEqual(wgu.map(u => u.userId))
         })
     })
 
@@ -925,6 +975,35 @@ describe("watchgroup read and updates", () => {
             ])
         })
 
+        describe("unauth tests", () => {
+            test("read media-list", async () => {
+                const [nonMember, notAccepted] = await Promise.all([
+                    users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list`),
+                    users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list`)
+                ])
+                expect(nonMember?.status).toBe(404) // user not found in watch group
+                expect(notAccepted?.status).toBe(403)
+            })
+
+            test("read media-list movie", async () => {
+                const [nonMember, notAccepted] = await Promise.all([
+                    users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`),
+                    users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`)
+                ])
+                expect(nonMember?.status).toBe(404) // user not found in watch group
+                expect(notAccepted?.status).toBe(403)
+            })
+
+            test("read media-list series", async () => {
+                const [nonMember, notAccepted] = await Promise.all([
+                    users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series/${series[0]?.id}`),
+                    users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series/${series[0]?.id}`)
+                ])
+                expect(nonMember?.status).toBe(404) // user not found in watch group
+                expect(notAccepted?.status).toBe(403)
+            })
+        })
+
         describe("watch group media", () => {
             const takeAmount = 20;
 
@@ -1011,25 +1090,189 @@ describe("watchgroup read and updates", () => {
             })
         })
 
-        describe("get user and media details", () => {
-            test.todo("returns movie details", async () => {})
-            test.todo("returns series details")
+        describe("get member watchlist details", () => {
+            test("returns on movies path", async () => {
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`)
+                expect(res?.status).toBe(200)
+                expect(res?.body.data).toEqual(expect.any(Array))
+                expect(res?.body.data[0].id).toEqual(expect.any(Number))
+                expect(res?.body.data[0].username).toEqual(expect.any(String))
+                expect(res?.body.data[0].pfpPath).toEqual(expect.any(String))
+                expect(res?.body.data[0].status).toBe("IN_PROGRESS" satisfies WatchStatus)
+            })
 
-            describe("user assertions", () => {
-                test.todo("user pagination")
-                test.todo("search users within movie view")
-                test.todo("search users within series view")
+            test("returns on series path", async () => {
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series/${series[0]?.id}`)
+                expect(res?.status).toBe(200)
+                expect(res?.body.data).toEqual(expect.any(Array))
+                expect(res?.body.data[0].id).toEqual(expect.any(Number))
+                expect(res?.body.data[0].username).toEqual(expect.any(String))
+                expect(res?.body.data[0].pfpPath).toEqual(expect.any(String))
+                expect(res?.body.data[0].status).toBe("WATCHED" satisfies WatchStatus)
+            })
+
+            test("search users", async () => {
+                const queryParams = new URLSearchParams({search: "sEr2"})
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}?${queryParams.toString()}`)
+                expect(res?.status).toBe(200)
+                expect(res?.body.data.length).toBe(1)
+                expect(res?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)).toEqual(expect.arrayContaining([users[2]?.details.id]))
             })
         })
 
-        test("non-member read", async () => {
-            const res = await users[users.length-1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
-            expect(res?.status).toBe(404)
-        })
+        // on movie path only since its similar anyway
+        describe("media-list pagination tests", () => {
+            class NewMembers {
+                static list: User[] = []
 
-        test("non-accepted read", async () => {
-            const res = await users[1]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media`)
-            expect(res?.status).toBe(403)
+                static async getValidOrder() {
+                    // has added to watchlist
+                    const wlu = await prisma.watchListMovie.findMany({
+                        where: {
+                            movieId: movies[0]?.id as number,
+                            user: {watchGroupUser: {some: {accepted: true, watchGroupId: watchgroup.id}}}
+                        },
+                        orderBy: [
+                            {dateUpdated: "desc"},
+                            {dateAdded: "desc"},
+                            {userId: "asc"}
+                        ]
+                    })
+
+                    // has not added to watchlist (nulls)
+                    const noWlu = await prisma.user.findMany({
+                        where: { 
+                            watchListMovie: {none: {movieId: movies[0]?.id as number}},
+                            watchGroupUser: {some: {accepted: true, watchGroupId: watchgroup.id}}
+                        },
+                        orderBy: {id: "asc"}
+                    })
+
+                    return [
+                        ...wlu.map(u => u.userId),
+                        ...noWlu.map(u => u.id)
+                    ]
+                }
+
+                static async seedWatchlist(memArr: User[] = this.list) {
+                    await prisma.watchListMovie.createMany({
+                        data: memArr
+                            .map((m, i) => {
+                                return {
+                                    userId: m.id,
+                                    movieId: movies[0]?.id as number,
+                                    dateUpdated: i % 2 == 0 ? 
+                                        new Date(2000, 6, 7) :
+                                        new Date(1999, 6, 7),
+                                    dateAdded: i % 2 == 0 ? 
+                                        new Date(2000, 6, 7) :
+                                        new Date(1999, 6, 7),
+                                } satisfies WatchListMovieCreateManyInput
+                            })
+                    })
+                }
+
+                static async deleteWatchlist() {
+                    await prisma.watchListMovie.deleteMany({
+                        where: { userId: {in: this.list.map(u => u.id)} }
+                    })
+                }
+            }
+
+            beforeAll(async () => {
+                const newUserList: UserCreateManyInput[] = []
+                for (let i = 0; i < 25; i++) {
+                    newUserList.push({
+                        username: `newMember${i}`,
+                        password: "abc",
+                    })
+                }
+                NewMembers.list = await prisma.user.createManyAndReturn({data: newUserList})
+                await prisma.watchGroupUser.createMany({
+                    data: NewMembers.list.map(m => {
+                        return {
+                            userId: m.id,
+                            watchGroupId: watchgroup.id,
+                            accepted: true,
+                        } satisfies WatchGroupUserCreateManyInput 
+                    })
+                })
+            })
+
+            afterAll(async () => {
+                await prisma.user.deleteMany({where: {id: {in: NewMembers.list.map(m => m.id)}}})
+            })
+
+            describe("first last user added to watchlist, first user next page has not", () => {
+                beforeAll(async () => {
+                    const withWatchCount = await prisma.watchListMovie.count({where: {movieId: movies[0]?.id as number}})
+                    await NewMembers.seedWatchlist(NewMembers.list.filter((_m, i) => i + withWatchCount <= 20))
+                })
+                afterAll(async () => {
+                    await NewMembers.deleteWatchlist()
+                })
+
+                test("pagination order", async () => {
+                    const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`)
+                    expect(res?.body.data.at(-1).status).toBeDefined()
+                    const lastUserId = res?.body.data.at(-1).id as number
+                    const params = new URLSearchParams({"lastUserId": lastUserId.toString()})
+                    const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}?${params.toString()}`)
+                    expect(paginatedRes?.status).toBe(200)
+                    expect(paginatedRes?.body.data[0].status).toBeNull()
+
+                    const prevIds = res?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+                    const newIds = paginatedRes?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+
+                    expect([...prevIds, ...newIds]).toEqual(await NewMembers.getValidOrder())
+                })
+            })
+
+            describe("last user hasn't added to watchlist", () => {
+                beforeAll(async () => {
+                    await NewMembers.seedWatchlist(NewMembers.list.filter((_m, i) => i % 2 != 0))
+                })
+
+                afterAll(async () => {
+                    await NewMembers.deleteWatchlist()
+                })
+
+                test("pagination order", async () => {
+                    const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`)
+                    const lastUserId = res?.body.data.at(-1).id as number
+                    const params = new URLSearchParams({"lastUserId": lastUserId.toString()})
+                    const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}?${params.toString()}`)
+                    expect(paginatedRes?.status).toBe(200)
+
+                    const prevIds = res?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+                    const newIds = paginatedRes?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+
+                    expect([...prevIds, ...newIds]).toEqual(await NewMembers.getValidOrder())
+                })
+            })
+
+            describe("all users have added to watchlist", () => {
+                beforeAll(async () => {
+                    await NewMembers.seedWatchlist()
+                })
+
+                afterAll(async () => {
+                    await NewMembers.deleteWatchlist()
+                })
+
+                test("pagination order", async () => {
+                    const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}`)
+                    const lastUserId = res?.body.data.at(-1).id as number
+                    const params = new URLSearchParams({"lastUserId": lastUserId.toString()})
+                    const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}?${params.toString()}`)
+                    expect(paginatedRes?.status).toBe(200)
+
+                    const prevIds = res?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+                    const newIds = paginatedRes?.body.data.map((u: WatchGroupUserWatchlistType) => u.id)
+
+                    expect([...prevIds, ...newIds]).toEqual(await NewMembers.getValidOrder())
+                })
+            })
         })
     })
 })

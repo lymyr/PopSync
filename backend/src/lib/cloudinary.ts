@@ -27,6 +27,7 @@ export async function cloudinaryUploadProfile(fileBuffer: Buffer, prevPublicId?:
     })
 }
 
+// todo: make delete_cloudinary_task table
 export async function cloudinaryDeleteProfile(meta: PfpPathMetaType) {
     if (meta.type == "cloudinary") {
         const res = await cloudinary.uploader.destroy(meta.publicId) as {result: "ok"} | any
