@@ -1,5 +1,6 @@
 import {v2 as cloudinary, type UploadApiErrorResponse, type UploadApiOptions, type UploadApiResponse} from "cloudinary"
 import type { PfpPathMetaType } from "../utils/getPfpPathMeta.ts";
+import { prisma } from "./prisma.ts";
 process.loadEnvFile()
 
 export async function cloudinaryUploadProfile(fileBuffer: Buffer, prevPublicId?: string): Promise<UploadApiErrorResponse | UploadApiResponse | undefined> {
@@ -34,14 +35,7 @@ export async function cloudinaryDeleteProfile(meta: PfpPathMetaType) {
         if (res?.result == "ok")
             return { success: true }
         
-        if (process.env.NODE_ENV !== "test") {
-            const line = "====================================="
-            console.log(line)
-            console.log("FAILED TO DELETE FILE DUE TO CLOUDINARY ERROR")
-            console.log(`public_id: ${meta.publicId}`)
-            console.log(line)
-        }
-        
+        await prisma.cloudinaryDeleteTask.create({data: {publicId: meta.publicId}})
         return {
             success: false,
             message: "something went wrong with cloudinary"

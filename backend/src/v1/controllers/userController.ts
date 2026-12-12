@@ -10,6 +10,7 @@ import getGravatar from "../../utils/getGravatar.ts"
 import { type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary"
 import { cloudinaryDeleteProfile, cloudinaryUploadProfile } from "../../lib/cloudinary.ts"
 import getPfpPathMeta from "../../utils/getPfpPathMeta.ts"
+import FileError from "../../utils/FileError.ts"
 
 export async function getUsers(req: Request<{}, {}, {}, SearchQuery>, res: Response) {
     const query = matchedData<SearchQuery>(req)
@@ -155,7 +156,7 @@ export async function updateAccountDetails(req: Request<{}, {}, {description: st
     }
     catch(e) {
         const err = e as UploadApiErrorResponse
-        return res.status(err.http_code).json({fileError: `Cloudinary Error: ${err.message}`})
+        throw new FileError(err.message, err.http_code)
     }
     /*  NOTE:
         - it's possible to overwrite cloudinary (if previously using a cloudinary pfp) then db update fails

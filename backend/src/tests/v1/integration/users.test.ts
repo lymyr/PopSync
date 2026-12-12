@@ -508,6 +508,7 @@ describe("delete profile picture", () => {
 
     describe("failed cloudinary", () => {
         beforeAll(() => {
+            // idk the error shape for destroy
             cloudinaryDeleteMock.mockResolvedValue({result: "not okay?"})
         })
 
@@ -524,19 +525,19 @@ describe("delete profile picture", () => {
             })
         })
 
-        // todo: update this in the future
-        test("logs cloudinary error despite successful db operation", async () => {
-            await prisma.user.update({where: {id: user.details.id}, 
-                data: {
-                    pfpPath: "https://cloudinary.whut/some/path/public_id.fileExtension", 
-                    description: ""
-                }
-            })
+        afterEach(async () => {
+            await prisma.cloudinaryDeleteTask.deleteMany()
+        })
+
+        test("writes to db after cloudinary error", async () => {
             const res = await user.agent.delete("/v1/users/pfp")
             const updatedUser = await prisma.user.findUnique({where: {id: user.details.id}})
             expect(res.status).toBe(200)
             expect(/gravatar/.test(updatedUser?.pfpPath as string)).toBe(true)
             expect(cloudinaryDeleteMock).toHaveBeenCalled()
+            const deleteTask = await prisma.cloudinaryDeleteTask.findMany()
+            expect(deleteTask.length).toBe(1)
+            expect(deleteTask[0]?.publicId).toBe("public_id") // see beforeEach
         })
     })
 })

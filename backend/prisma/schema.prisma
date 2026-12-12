@@ -169,12 +169,12 @@ model WatchListMovie {
 }
 
 model WatchListSeries {
-  userId     Int         @map("user_id")
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  seriesId   Int         @map("series_id")
-  series     Series      @relation(fields: [seriesId], references: [id])
-  status     WatchStatus @default(PLANNED)
-  rating     Decimal?    @db.Decimal(6, 4)
+  userId   Int         @map("user_id")
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId Int         @map("series_id")
+  series   Series      @relation(fields: [seriesId], references: [id])
+  status   WatchStatus @default(PLANNED)
+  rating   Decimal?    @db.Decimal(6, 4)
 
   dateAdded   DateTime @default(now()) @map("date_added")
   dateUpdated DateTime @updatedAt @map("date_updated")
@@ -231,6 +231,13 @@ model WatchGroupSeries {
 
   @@id([watchGroupId, seriesId])
   @@map("watch_group_series")
+}
+
+model CloudinaryDeleteTask {
+  publicId  String   @id @map("public_id")
+  dateAdded DateTime @default(now()) @map("date_added")
+
+  @@map("cloudinary_delete_task")
 }
 
 enum ConnectionStatus {

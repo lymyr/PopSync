@@ -8,7 +8,7 @@ import isAuth from "../../middleware/auth/isAuth.ts";
 import watchlistRouter from "./user-subroutes/watchlistRouter.ts";
 import handleLogin from "../../middleware/auth/handleLogin.ts";
 import { multerProfilePicture } from "../../lib/multer.ts";
-import handleMulterError from "../../middleware/errorHandlers/handleMulterError.ts";
+import handleFileError from "../../middleware/errorHandlers/handleFileError.ts";
 import customValidatePfpPath from "../../middleware/validation/CustomValidation/customValidatePfpPath.ts";
 
 const userRouter = Router()
@@ -51,7 +51,7 @@ userRouter.put("/",
     UserValidation.description,
     throwerHelper,
     updateAccountDetails,
-    handleMulterError
+    handleFileError
 )
 
 userRouter.delete("/pfp",
