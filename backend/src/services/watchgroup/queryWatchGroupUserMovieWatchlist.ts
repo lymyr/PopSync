@@ -23,9 +23,14 @@ export default async function queryWatchGroupUserMovieWatchlist(
     if (lastUserId !== undefined && typeof lastUserId != "number")
         throw new Error("invalid lastUserId")
 
-    let formattedSearch: string | undefined = undefined
+    const params: (number|string)[] = [
+        watchGroupId,
+        "movieId" in type ? type.movieId : type.seriesId,
+    ]
     if (search)
-        formattedSearch = `%${search.toLowerCase()}%`
+        params.push(`%${search.toLowerCase()}%`)
+    if (lastUserId)
+        params.push(lastUserId)
 
     const query = `
         ${ typeof lastUserId == "number" ?
@@ -39,10 +44,10 @@ export default async function queryWatchGroupUserMovieWatchlist(
                         wgu.user_id = u.id
                     LEFT JOIN ${"movieId" in type ? "watchlist_movie" : "watchlist_series"} AS wl ON
                         wl.user_id = u.id AND
-                        ${ "movieId" in type ? `wl.movie_id = ${type.movieId}` : `wl.series_id = ${type.seriesId}`}
+                        ${ "movieId" in type ? `wl.movie_id = $2` : `wl.series_id = $2`}
                     WHERE
-                        u.id = '${lastUserId}' AND
-                        wgu.watch_group_id = '${watchGroupId}'
+                        u.id = ${search ? "$4" : "$3"} AND
+                        wgu.watch_group_id = $1
                 )` : ""
         }
         SELECT 
@@ -58,9 +63,9 @@ export default async function queryWatchGroupUserMovieWatchlist(
             u.id = wgu.user_id
         LEFT JOIN ${"movieId" in type ? "watchlist_movie" : "watchlist_series"} AS wl ON
             u.id = wl.user_id AND
-            ${ "movieId" in type ? `wl.movie_id = ${type.movieId}` : `wl.series_id = ${type.seriesId}`}
+            ${ "movieId" in type ? `wl.movie_id = $2` : `wl.series_id = $2`}
         WHERE
-            wgu.watch_group_id = ${watchGroupId} AND
+            wgu.watch_group_id = $1 AND
             wgu.accepted = true
             ${
                 typeof lastUserId == "number" ? ` AND (
@@ -92,8 +97,8 @@ export default async function queryWatchGroupUserMovieWatchlist(
                 )` : ""
         }
         ${
-            formattedSearch ? `AND (
-                LOWER(u.username) LIKE $1
+            search ? `AND (
+                LOWER(u.username) LIKE $3
             )` : ""
         }
         ORDER BY
@@ -103,10 +108,7 @@ export default async function queryWatchGroupUserMovieWatchlist(
         LIMIT 20
     `
 
-    const data = await (
-        formattedSearch ? 
-            prisma.$queryRawUnsafe<WatchGroupUserWatchlistType[]>(query, formattedSearch) :
-            prisma.$queryRawUnsafe<WatchGroupUserWatchlistType[]>(query)
-    )
+    const data = await prisma.$queryRawUnsafe<WatchGroupUserWatchlistType[]>(query, ...params)
+
     return data
 }

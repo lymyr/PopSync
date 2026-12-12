@@ -975,6 +975,10 @@ describe("watchgroup read and updates", () => {
             ])
         })
 
+        describe.todo("bad query param", () => {
+
+        })
+
         describe("unauth tests", () => {
             test("read media-list", async () => {
                 const [nonMember, notAccepted] = await Promise.all([
