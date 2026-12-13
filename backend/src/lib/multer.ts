@@ -12,10 +12,10 @@ export const multerProfilePicture = multer({
         if (req.user?.isGuest == true)
             done(new FileError("Guests cannot upload profile pictures", 403))
 
-        // sync with handleMulterError & EditProfileDialog.tsx info-text
+        // sync with EditProfileDialog.tsx info-text
         const validFile = /webp|avif|jpg|jpeg|png|gif/.test(file.mimetype)
         if (!validFile)
-            done(new Error("INVALID_FILE_TYPE"))
+            done(new FileError("Uploaded files are limited to .webp, .avif, .jpg, .jpeg, .png, and .gif"))
         else
             done(null, true)
     }
