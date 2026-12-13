@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi, describe, beforeEach } from "vitest"
 import request from "supertest"
 import { prisma } from "../../../lib/prisma.ts";
 import bcrypt from "bcryptjs";
+import * as delGuestModule from "../../../services/users/deleteGuests.ts";
 process.loadEnvFile()
 
 afterEach(async () => {
@@ -206,15 +207,23 @@ describe("guest", () => {
 
 
     test("create authenticated guest", async () => {
+        const deleteAccSpy = vi.spyOn(delGuestModule, "deleteGuests")
         const res = await request(app).post("/v1/users/guests")
+        console.log(res.text)
         expect(res.status).toBe(201)
 
         const [newUser, newSesh] = await Promise.all([
             prisma.user.findFirst({where: {isGuest: true}}),
             prisma.session.findFirst()
         ])
+
         expect(newUser).not.toBeNull()
         expect(newSesh).not.toBeNull()
+        expect(newUser?.username.slice(0, 6)).toBe("guest-")
+        expect(Number(newUser?.username.slice(6))).toBeGreaterThanOrEqual(1)
+
+        // temporary assertion for now
+        expect(deleteAccSpy).toHaveBeenCalled()
     })
 })
 

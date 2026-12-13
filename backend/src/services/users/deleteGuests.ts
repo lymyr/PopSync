@@ -2,8 +2,7 @@ import { prisma } from "../../lib/prisma.ts"
 import deleteAccount from "./deleteAccount.ts"
 
 // todo: turn this into a cron job
-// oxlint-disable-next-line no-unused-vars
-async function deleteGuests() {
+export async function deleteGuests() {
     const guestIds = (await prisma.user.findMany({
         where: {
             isGuest: true,

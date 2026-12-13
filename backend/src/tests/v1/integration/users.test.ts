@@ -12,6 +12,7 @@ import { v2, type UploadApiErrorResponse, type UploadApiResponse } from "cloudin
 import * as cloudinary from "../../../lib/cloudinary.ts";
 import * as getPfpPathMeta from "../../../utils/getPfpPathMeta.ts";
 import getGravatar from "../../../utils/getGravatar.ts";
+import type { UserCreateInput } from "../../../../generated/prisma/models.ts";
 
 // moved here since it's bugging out when instantiated within a describe block
 const cloudinaryDeleteMock = vi.spyOn(v2.uploader, "destroy")
@@ -265,6 +266,45 @@ describe("account deletion", () => {
     })
 })
 
+describe("guest acount deletion", () => {
+    let guests: User[]
+    beforeAll(async () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date(2000, 6, 7))
+        vi.setTimerTickMode("interval")
+
+        const cGuests: UserCreateInput[] = []
+        for (let i = 0; i < 15; i++) {
+            cGuests.push({
+                // sequence starts at 1 to make sure it doesnt collide when creating new guest
+                username: `pre-created-guest-${i}`,
+                password: "guest",
+                isGuest: true,
+                dateCreated: i % 2 == 0 ?
+                    new Date(2000, 6, 5, 23, 55) : // 24 hrs && 55min from current mock date
+                    new Date(2000, 6, 6, 0, 55) // 23 hrs & 5min from current mock date
+            })
+        }
+        guests = await prisma.user.createManyAndReturn({ data: cGuests })
+    })
+
+    afterAll(async () => {
+        vi.useRealTimers()
+        await prisma.user.deleteMany()
+    })
+
+    // todo: change trigger for delete in the future
+    test("deletes old guests on guest sign up", async () => {
+        const res = await request(app).post("/v1/users/guests")
+        expect(res.status).toBe(201)
+
+        const currentGuests = await prisma.user.findMany({where: {isGuest: true}})
+        // based on beforeAll condition
+        const oldGuests = guests.filter((_g, i) => i % 2 == 0).map(g => g.id)
+        expect(currentGuests.map(u => u.id)).toEqual(expect.not.arrayContaining(oldGuests))
+    })
+})
+
 /* 
     LIMITATIONS: 
     - doesn't check if getPfpPathMeta has a valid return value, can't accurately test
@@ -417,6 +457,20 @@ describe("account update", () => {
                 where: {id: user.details.id}, 
                 data: {pfpPath: "/path", description: ""}
             })
+        })
+
+        test("stop guests from uploading picture", async () => {
+            const guestAgent = request.agent(app)
+            await guestAgent.post("/v1/users/guests")
+            const res = await guestAgent.put("/v1/users")
+                .field("description", "new")
+                .attach("profilePicture", Buffer.alloc(1_000_001), {filename: "fileName", contentType: "image/png"})
+            expect(res.status).toBe(403)
+            const res2 = await guestAgent.put("/v1/users")
+                .field("description", "new")
+            expect(res2.status).toBe(200)
+            const updatedGuest = await prisma.user.findMany({where: {isGuest: true}})
+            expect(updatedGuest[0]?.description).toBe("new")
         })
 
         test("file is beyond 1mb", async () => {

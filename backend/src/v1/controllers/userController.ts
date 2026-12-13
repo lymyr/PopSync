@@ -11,6 +11,7 @@ import { type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary"
 import { cloudinaryDeleteProfile, cloudinaryUploadProfile } from "../../lib/cloudinary.ts"
 import getPfpPathMeta from "../../utils/getPfpPathMeta.ts"
 import FileError from "../../utils/FileError.ts"
+import { deleteGuests } from "../../services/users/deleteGuests.ts"
 
 export async function getUsers(req: Request<{}, {}, {}, SearchQuery>, res: Response) {
     const query = matchedData<SearchQuery>(req)
@@ -119,11 +120,20 @@ export async function logout(req:Request, res:Response) {
 }
 
 export async function createGuest(req: Request, res: Response) {
-    const guest = await prisma.user.create({data: { 
-        password: "guest",
-        isGuest: true
-    }})
-    
+    const guestArr = await prisma.$queryRaw<User[]>`
+        INSERT INTO "user" AS u (username, password, is_guest, pfp_path)
+            VALUES (
+                CONCAT('guest-', (SELECT nextval('guest_username_sequence'))),
+                'guest',
+                true,
+                'https://gravatar.com/avatar/guest?f=y&d=mp'
+            )
+        RETURNING *;
+    `
+    const guest = guestArr[0] as User
+    // put in here for now (todo: add tests here)
+    await deleteGuests()
+
     req.logIn(guest, (err) => {
         if (err)
             return res.status(500).send(err)
