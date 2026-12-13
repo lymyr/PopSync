@@ -314,6 +314,12 @@ describe("watchgroup read and updates", () => {
             // oxlint-disable-next-line no-unsafe-optional-chaining
             expect([...res?.body.data, ...paginatedRes?.body.data].map(u => u.id)).toEqual(wgu.map(u => u.userId))
         })
+
+        test("returns status 400 on bad lastUserId", async () => {
+            const params = new URLSearchParams({"lastUserId": "s"})
+            const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users?${params.toString()}`)
+            expect(res?.status).toBe(400)
+        })
     })
 
     test("get name and role", async () => {
@@ -975,8 +981,18 @@ describe("watchgroup read and updates", () => {
             ])
         })
 
-        describe.todo("bad query param", () => {
+        describe("bad query param", () => {
+            test("returns error 400 on get media-list movies", async () => {
+                const params = new URLSearchParams({"lastUserId": "s"})
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies/${movies[0]?.id}?${params.toString()}`)
+                expect(res?.status).toBe(400)
+            })
 
+            test("returns error 400 on get media-list series", async () => {
+                const params = new URLSearchParams({"lastUserId": "s"})
+                const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series/${series[0]?.id}?${params.toString()}`)
+                expect(res?.status).toBe(400)
+            })
         })
 
         describe("unauth tests", () => {
@@ -1008,7 +1024,7 @@ describe("watchgroup read and updates", () => {
             })
         })
 
-        describe("watch group media", () => {
+        describe("get watch group media-list", () => {
             const takeAmount = 20;
 
             test("returns paginated view ordered by date updated", async () => {
@@ -1080,8 +1096,7 @@ describe("watchgroup read and updates", () => {
                 })
             })
 
-
-            test("returns by /:mediaType", async () => {
+            test("filters by movie or series", async () => {
                 const resMovies = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies`)
                 expect(resMovies?.status).toBe(200)
                 expect(resMovies?.body.data).toEqual(expect.any(Array))
@@ -1125,7 +1140,7 @@ describe("watchgroup read and updates", () => {
         })
 
         // on movie path only since its similar anyway
-        describe("media-list pagination tests", () => {
+        describe("member watchlist details pagination", () => {
             class NewMembers {
                 static list: User[] = []
 
