@@ -309,8 +309,7 @@ describe("watchgroup read and updates", () => {
             const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users`)
             const query = new URLSearchParams({lastUserId: res?.body.data.at(-1).id})
             const paginatedRes = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/users?${query.toString()}`)
-            const wgu = await prisma.watchGroupUser.findMany({where: {watchGroupId: watchgroup.id, accepted: true}, orderBy: {userId: "asc"}})
-
+            const wgu = await prisma.watchGroupUser.findMany({where: {watchGroupId: watchgroup.id}, orderBy: {userId: "asc"}})
             // oxlint-disable-next-line no-unsafe-optional-chaining
             expect([...res?.body.data, ...paginatedRes?.body.data].map(u => u.id)).toEqual(wgu.map(u => u.userId))
         })

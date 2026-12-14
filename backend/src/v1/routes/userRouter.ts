@@ -2,8 +2,7 @@ import { Router } from "express";
 import { createGuest, deleteAccount, deleteProfilePicture, getUserDetails, getUsers, login, logout, register, updateAccountDetails } from "../controllers/userController.ts";
 import { UserValidation } from "../../middleware/validation/UserValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import SearchQueryValidation from "../../middleware/validation/SearchQueryValidation.ts";
-import type { SearchQuery } from "../../middleware/validation/SearchQueryValidation.ts";
+import type { SearchQuery } from "../../middleware/validation/UserValidation.ts";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import watchlistRouter from "./user-subroutes/watchlistRouter.ts";
 import handleLogin from "../../middleware/auth/handleLogin.ts";
@@ -31,7 +30,7 @@ userRouter.post("/guests",
 userRouter.use(isAuth)
 
 userRouter.get("/", 
-    SearchQueryValidation.searchUser,
+    UserValidation.searchUser,
     throwerHelper<{}, {}, {}, SearchQuery>,
     getUsers
 )

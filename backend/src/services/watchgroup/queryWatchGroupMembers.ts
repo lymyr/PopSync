@@ -23,8 +23,7 @@ export default async function queryWatchGroupMembers(watchGroupId: number, lastU
             u.id = wgu.user_id
         WHERE 
             ${typeof lastUserId == "number" ? "u.id > $2 AND" : ""}
-            wgu.watch_group_id = $1 AND
-            wgu.accepted = true
+            wgu.watch_group_id = $1
         ORDER BY u.id ASC
         LIMIT 20
     `

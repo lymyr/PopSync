@@ -7,12 +7,12 @@ import generateMockId from "../../utils/generateMockId.ts";
 import tmdb from "../../../lib/tmdb.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
 import type { Response } from "supertest";
-import type { User, WatchStatus } from "../../../../generated/prisma/client.ts";
+import type { User, WatchGroup, WatchStatus } from "../../../../generated/prisma/client.ts";
 import { v2, type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary";
 import * as cloudinary from "../../../lib/cloudinary.ts";
 import * as getPfpPathMeta from "../../../utils/getPfpPathMeta.ts";
 import getGravatar from "../../../utils/getGravatar.ts";
-import type { UserCreateInput } from "../../../../generated/prisma/models.ts";
+import type { UserCreateInput, WatchGroupUserCreateManyWatchGroupInput } from "../../../../generated/prisma/models.ts";
 
 // moved here since it's bugging out when instantiated within a describe block
 const cloudinaryDeleteMock = vi.spyOn(v2.uploader, "destroy")
@@ -22,6 +22,7 @@ describe("search users", async () => {
 
     beforeAll(async () => {
         loggedUser = (await testUserGen(1, "a"))[0] as TestUser
+        // todo: add lowercase constraint/validation in usernames
         const usernames = [
             "ABC", "CBA", "Ant", "ant324", "bart", "ram", "tart", 
             "cart", "stark", "fart", "part", "larp", "carp", "kars",
@@ -44,10 +45,13 @@ describe("search users", async () => {
         await Promise.all([prisma.user.deleteMany(), prisma.session.deleteMany()])
     })
 
-    async function searchUser(username: string, lastId?: string) {
-        let url = `/v1/users?username=${username}`
+    async function searchUser(username: string, lastId?: string | undefined, watchGroupFilter?: number) {
+        const searchParams = new URLSearchParams({username})
         if (lastId)
-            url += `&lastId=${lastId}`
+            searchParams.append("lastId", lastId)
+        if (watchGroupFilter)
+            searchParams.append("watchGroupFilter", watchGroupFilter.toString())
+        let url = `/v1/users?${searchParams.toString()}`
         return loggedUser.agent.get(url)
     }
 
@@ -62,6 +66,36 @@ describe("search users", async () => {
         const res = await searchUser("kar")
         const usernames = res.body.data.map((u: {username: string}) => u.username)
         expect(usernames).not.toEqual(expect.arrayContaining([loggedUser.details.username]))
+    })
+
+    describe("watch group filter", () => {
+        let watchGroup: WatchGroup
+        beforeAll(async () => {
+            const members = await prisma.user.findMany({where: { username: {in: ["carp", "ant"]}}})
+            watchGroup = await prisma.watchGroup.create({
+                data: {
+                    name: "precreated",
+                    users: {
+                        createMany: { data: members.map(m => {
+                            return {
+                                userId: m.id
+                            } satisfies WatchGroupUserCreateManyWatchGroupInput 
+                        })}
+                    }
+                }
+            })
+        })
+
+        afterAll(async () => {
+            await prisma.watchGroup.deleteMany()
+        })
+
+        test("doesn't return members of a watchGroup", async () => {
+            const res = await searchUser("car", undefined, watchGroup.id)
+            expect(res.status).toBe(200)
+            expect(res.body.data.length).toBeGreaterThan(0)
+            expect(res.body.data.map((u: User) => u.username)).toEqual(expect.not.arrayContaining(["carp"]))
+        })
     })
 
     describe("invalid searches", () => {

@@ -1,11 +1,18 @@
-import { body, param } from "express-validator"
+import { body, param, query } from "express-validator"
 import { prisma } from "../../lib/prisma.ts"
 import Validation from "./Validation.ts"
+import type { Request } from "express"
 
 export interface Register {
     username: string,
     password: string,
     confirmPassword: string
+}
+
+export interface SearchQuery {
+    username: string;
+    lastId?: number;
+    watchGroupFilter?: number;
 }
 
 export class UserValidation extends Validation {
@@ -49,4 +56,20 @@ export class UserValidation extends Validation {
         this.password,
         this.confirmPassword
     ]
+
+    private static queryUsername = query("username").notEmpty().withMessage("Please add a username query")
+    private static lastId = query("lastId").optional({values: "null"}).exists({values: "null"}).isInt().toInt().bail()
+        .custom(async (id, {req}) => {
+            const typedReq = req as Request
+            const lastUser = await prisma.user.findUnique({
+                where: { id }
+            })
+
+            if (!lastUser) {
+                typedReq.errorStatusCode = 404
+                throw new Error("user does not exist")
+            }
+    })
+    private static watchGroupFilter = query("watchGroupFilter").optional({values: "null"}).isInt().toInt()
+    static searchUser = [this.queryUsername, this.lastId, this.watchGroupFilter]
 }

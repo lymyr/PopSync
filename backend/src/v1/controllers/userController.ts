@@ -2,7 +2,7 @@ import type { Request, Response } from "express"
 import { prisma } from "../../lib/prisma.ts"
 import bcrypt from "bcryptjs"
 import type { Register } from "../../middleware/validation/UserValidation.ts"
-import type { SearchQuery } from "../../middleware/validation/SearchQueryValidation.ts"
+import type { SearchQuery } from "../../middleware/validation/UserValidation.ts"
 import { matchedData } from "express-validator"
 import type { Connection, Prisma, User } from "../../../generated/prisma/client.ts"
 import deleteAccountService from "../../services/users/deleteAccount.ts"
@@ -49,6 +49,13 @@ export async function getUsers(req: Request<{}, {}, {}, SearchQuery>, res: Respo
             ...opts,
             cursor: { id: query.lastId },
             skip: 1
+        }
+    }
+    // this shows which user is part of a watch group. 
+    // i didnt validate whether client is part of the watch group
+    if(query.watchGroupFilter) {
+        opts.where = {...opts.where,
+            watchGroupUser: { none: {watchGroupId: query.watchGroupFilter} }
         }
     }
     const users = await prisma.user.findMany(opts)
