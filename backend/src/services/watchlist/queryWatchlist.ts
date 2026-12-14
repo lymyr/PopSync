@@ -1,5 +1,5 @@
 import { prisma } from "../../lib/prisma.ts";
-import type { Movie, Series, User, WatchListMovie, WatchListSeries } from "../../../generated/prisma/client.ts";
+import type { Movie, Series, User, WatchListMovie, WatchListSeries, WatchStatus } from "../../../generated/prisma/client.ts";
 
 // adjust pick to match selects in raw prisma query
 type UsersWatchlistType =
@@ -36,15 +36,16 @@ export interface WatchlistSeriesComparisonTypes
     users: UsersWatchlistType[]
 }
 
-interface QueryTaskType extends Array<Promise<any>> {
-    0: Promise<WatchlistMovieComparisonTypes[]>
-    1: Promise<WatchlistSeriesComparisonTypes[]>
-}
-
 class RawQueries {
     private static maxReturn: number = 20
 
-    static getMovies = (currentUserId: number, validatedUserIds: number[] | undefined, lastMovie: Movie | undefined, search: boolean) => {
+    static getMovies = (
+        currentUserId: number, 
+        validatedUserIds: number[] | undefined, 
+        lastMovie: Movie | undefined, 
+        search: boolean,
+        status: boolean,
+    ) => {
         const stringUserIds = [currentUserId, ...validatedUserIds ? validatedUserIds : []].join(", ")
         return `
             SELECT 
@@ -84,13 +85,20 @@ class RawQueries {
                     `AND m.id > ${lastMovie.id}
                     ` : ""}
                 ${ search ? "AND (UPPER(m.title) LIKE $1 OR UPPER(m.original_title) LIKE $1)" : "" }
+                ${ status ? `AND wlm.status = ${search ? "$2" : "$1"}` : ""}
             GROUP BY m.id
             ORDER BY m.id ASC
             LIMIT ${this.maxReturn}
         `
     }
 
-    static getSeries = (currentUserId: number, validatedUserIds: number[] | undefined, lastSeries: Series | undefined, search: boolean) => {
+    static getSeries = (
+        currentUserId: number, 
+        validatedUserIds: number[] | undefined, 
+        lastSeries: Series | undefined, 
+        search: boolean,
+        status: boolean
+    ) => {
         const stringUserIds = [currentUserId, ...validatedUserIds ? validatedUserIds : []].join(", ")
         return `
             SELECT
@@ -129,6 +137,7 @@ class RawQueries {
                 ${lastSeries ?
                     ` AND s.id > ${lastSeries.id}` : ""}
                 ${ search ? "AND (UPPER(s.name) LIKE $1 OR UPPER(s.original_name) LIKE $1)" : "" }
+                ${ status ? `AND wls.status = ${search ? "$2" : "$1"}` : ""}
             GROUP BY s.id
             ORDER BY s.id ASC
             LIMIT ${this.maxReturn}
@@ -139,7 +148,8 @@ class RawQueries {
 type query = {
     lastMovie: Movie | undefined,
     lastSeries: Series | undefined,
-    search: string | undefined
+    search: string | undefined,
+    status: WatchStatus | undefined
 }
 
 export default async function queryWatchlist(
@@ -154,28 +164,36 @@ export default async function queryWatchlist(
         return id
     }) 
 
-    const queryTasks: QueryTaskType = [
+    const params = []
+    if (query?.search)
+        params.push(`%${query.search.toUpperCase()}%`)
+    if (query?.status)
+        params.push(query.status)
+
+    const queryTasks = [
         prisma.$queryRawUnsafe<WatchlistMovieComparisonTypes[]>(
-            RawQueries.getMovies(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastMovie, false)
+            RawQueries.getMovies(
+                validatedCurrentUserId, 
+                toCompareWithValidatedUserIds, 
+                query?.lastMovie, 
+                query?.search ? true : false,
+                query?.status ? true : false
+            ),
+            ...params
         ),
         prisma.$queryRawUnsafe<WatchlistSeriesComparisonTypes[]>(
-            RawQueries.getSeries(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastSeries, false)
+            RawQueries.getSeries(
+                validatedCurrentUserId, 
+                toCompareWithValidatedUserIds, 
+                query?.lastSeries, 
+                query?.search ? true : false,
+                query?.status ? true : false
+            ),
+            ...params
         )
     ]
 
-    if (query?.search) {
-        queryTasks[0] = prisma.$queryRawUnsafe<WatchlistMovieComparisonTypes[]>(
-            RawQueries.getMovies(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastMovie, true ),
-            `%${query.search.toUpperCase()}%`
-        )
-
-        queryTasks[1] = prisma.$queryRawUnsafe<WatchlistSeriesComparisonTypes[]>(
-            RawQueries.getSeries(validatedCurrentUserId, toCompareWithValidatedUserIds, query?.lastSeries, true),
-            `%${query?.search.toUpperCase()}%`
-        )
-    }
-
-    const [userMovies, userSeries] =  await Promise.all(queryTasks)
+    const [userMovies, userSeries] = await Promise.all(queryTasks)
     return {
         movies: userMovies,
         series: userSeries

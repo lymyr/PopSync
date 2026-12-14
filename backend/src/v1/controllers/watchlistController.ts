@@ -1,13 +1,16 @@
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.ts";
-import type { BodyPayload } from "../../middleware/validation/WatchListValidation.ts";
-import compareWatchlist from "../../services/watchlist/queryWatchlist.ts";
+import type { BodyPayload, QueryParams } from "../../middleware/validation/WatchListValidation.ts";
+import queryWatchlist from "../../services/watchlist/queryWatchlist.ts";
+import { matchedData } from "express-validator";
 
-export async function getWatchList(req: Request<{userId: number}, {}, {}, {search: string | undefined}>, res: Response) {
-    const data = await compareWatchlist(req.user?.id as number, [req.params.userId], {
+export async function getWatchList(req: Request<{userId: number}>, res: Response) {
+    const query = matchedData(req, {includeOptionals: true}) as QueryParams
+    const data = await queryWatchlist(req.user?.id as number, [req.params.userId], {
         lastMovie: req.lastMovie,
         lastSeries: req.lastSeries,
-        search: req.query.search
+        search: query.search,
+        status: query.status
     })
     res.json({ data })
 }

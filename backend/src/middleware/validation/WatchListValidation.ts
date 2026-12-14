@@ -5,10 +5,31 @@ import type { Request } from "express";
 import { UserValidation } from "./UserValidation.ts";
 import type { WatchStatus } from "../../../generated/prisma/enums.ts";
 
+function isWatchStatus(status: string): boolean {
+    switch(status) {
+        case "PLANNED" satisfies WatchStatus:
+        case "IN_PROGRESS" satisfies WatchStatus:
+        case "WATCHED" satisfies WatchStatus:
+        case "DROPPED" satisfies WatchStatus:
+            return true
+        default:
+            return false
+    }
+}
+
 export interface BodyPayload {
     id: number;
     status: WatchStatus;
     rating: number | null;
+}
+
+export interface QueryParams {
+    search?: string;
+    status?: WatchStatus;
+    // DO NOT USE LAST MOVIE ID OR LAST SERIES ID. use req.lastMovie or req.lastSeries instead
+    // only putting it here for accuracy reasons
+    lastMovieId?: number;
+    lastSeriesId?: number;
 }
 
 export default class WatchListValidation extends Validation {
@@ -44,17 +65,7 @@ export default class WatchListValidation extends Validation {
         })
 
     static statusPayload = body("status").exists().withMessage("missing status in payload").isString().toUpperCase()
-        .custom((status: string) => {
-            switch(status) {
-                case "PLANNED" satisfies WatchStatus:
-                case "IN_PROGRESS" satisfies WatchStatus:
-                case "WATCHED" satisfies WatchStatus:
-                case "DROPPED" satisfies WatchStatus:
-                    return true
-                default:
-                    return false
-            }
-        }).withMessage("Invalid status. Expected 'planned', 'in_progress', 'watched', or 'dropped'")
+        .custom((status: string) => isWatchStatus(status)).withMessage("Invalid status. Expected 'planned', 'in_progress', 'watched', or 'dropped'")
         .custom((status: WatchStatus, meta) => {
             const req = meta.req as Request
             if (status == "PLANNED" && req.body.rating !== null)
@@ -121,6 +132,8 @@ export default class WatchListValidation extends Validation {
             }
             req.lastSeries = series
         })
-    private static search = query("search").if(s => s !== undefined).isString().trim()
-    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search]
+    private static search = query("search").optional({values: "undefined"}).isString().trim()
+    private static watchStatus = query("status").optional({values: "undefined"}).toUpperCase()
+        .custom(status => isWatchStatus(status)).withMessage("Invalid status. Expected 'planned', 'in_progress', 'watched', or 'dropped'")
+    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search, this.watchStatus]
 }

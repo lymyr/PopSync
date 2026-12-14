@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { testUserGen, type TestUser } from "../../utils/userGeneration.ts"
 import { prisma } from "../../../lib/prisma.ts"
-import type { Movie, Series, WatchStatus } from "../../../../generated/prisma/client.ts"
-import type { JsonValue } from "../../../../generated/prisma/internal/prismaNamespace.ts"
+import type { Movie, Series } from "../../../../generated/prisma/client.ts"
+import type { JsonValue, WatchListMovieCreateManyInput, WatchListSeriesCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts"
 
 let users: TestUser[]
 let series: Series[]
@@ -58,14 +58,7 @@ beforeAll(async () => {
     const friendId = users[1]?.details.id as number
     const pendingId = users[2]?.details.id as number
 
-    interface watchlist {
-        userId: number;
-        status: WatchStatus;
-        rating: number;
-    }
-
-    interface wlMovie extends watchlist { movieId: number; }
-    const watchlistMovieTasks: wlMovie[] = []
+    const watchlistMovieTasks: WatchListMovieCreateManyInput[] = []
     movies.forEach((movie, mI) => {
         users.forEach((user, uI) => {
             // BOOKMARK-CHECKS
@@ -76,13 +69,17 @@ beforeAll(async () => {
                 watchlistMovieTasks.push({
                     userId: user.details.id,
                     movieId: movie.id,
-                    status: "DROPPED",
-                    rating: uI+1,
+                    status: 
+                        uI == 0 ? "IN_PROGRESS" :
+                        mI%4 == 0 ? "DROPPED" :
+                        mI%3 == 0 ? "IN_PROGRESS" :
+                        mI%2 == 0 ? "PLANNED" : "WATCHED",
+                    rating: mI%2 == 0 ? null : uI+1,
                 })
         })
     })
-    interface wlSeries extends watchlist { seriesId: number }
-    const watchlistSeriesTask: wlSeries[] = []
+
+    const watchlistSeriesTask: WatchListSeriesCreateManyInput[] = []
     series.forEach((s, sI) => {
         // BOOKMARK-CHECKS
         users.forEach((user, uI) => {
@@ -90,8 +87,12 @@ beforeAll(async () => {
                 watchlistSeriesTask.push({
                     userId: user.details.id,
                     seriesId: s.id,
-                    status: "WATCHED",
-                    rating: uI+1,
+                    status: 
+                        uI == 0 ? "WATCHED" :
+                        sI%4 == 0 ? "DROPPED" :
+                        sI%3 == 0 ? "IN_PROGRESS" :
+                        sI%2 == 0 ? "PLANNED" : "WATCHED",
+                    rating: sI%2 == 0 ? null : uI+1,
                 })
         })
     })
@@ -195,4 +196,58 @@ test("search by title", async () => {
     expect(resMovie?.body.data.movies[0].originalTitle).toBe(`quotes "all day" 20 original`)
 })
 
-test.todo("status filter")
+
+describe("watchlist filter", () => {
+    test("filters on planned", async () => {
+        const params = new URLSearchParams({status: "planned"})
+        const res = await users[0]?.agent.get(`/v1/users/${users[1]?.details.id}/watchlist?${params.toString()}`)
+        expect(res?.status).toBe(200)
+
+        const [movie, series] = await Promise.all([
+            prisma.watchListMovie.findMany({where: {status: "PLANNED", userId: users[1]?.details.id as number}}),
+            prisma.watchListSeries.findMany({where: {status: "PLANNED", userId: users[1]?.details.id as number}})
+        ])
+        expect(res?.body.data.movies.map((m: Movie) => m.id).sort()).toEqual(movie.map(m => m.movieId).sort())
+        expect(res?.body.data.series.map((s: Series) => s.id).sort()).toEqual(series.map(s => s.seriesId).sort())
+    })
+
+    test("filters on watched", async () => {
+        const params = new URLSearchParams({status: "watched"})
+        const res = await users[0]?.agent.get(`/v1/users/${users[1]?.details.id}/watchlist?${params.toString()}`)
+        expect(res?.status).toBe(200)
+
+        const [movie, series] = await Promise.all([
+            prisma.watchListMovie.findMany({where: {status: "WATCHED", userId: users[1]?.details.id as number}}),
+            prisma.watchListSeries.findMany({where: {status: "WATCHED", userId: users[1]?.details.id as number}})
+        ])
+
+        expect(res?.body.data.movies.map((m: Movie) => m.id).sort()).toEqual(movie.map(m => m.movieId).sort())
+        expect(res?.body.data.series.map((s: Series) => s.id).sort()).toEqual(series.map(s => s.seriesId).sort())
+    })
+
+    test("filters on dropped", async () => {
+        const params = new URLSearchParams({status: "dropped"})
+        const res = await users[0]?.agent.get(`/v1/users/${users[1]?.details.id}/watchlist?${params.toString()}`)
+        expect(res?.status).toBe(200)
+
+        const [movie, series] = await Promise.all([
+            prisma.watchListMovie.findMany({where: {status: "DROPPED", userId: users[1]?.details.id as number}}),
+            prisma.watchListSeries.findMany({where: {status: "DROPPED", userId: users[1]?.details.id as number}})
+        ])
+        expect(res?.body.data.movies.map((m: Movie) => m.id).sort()).toEqual(movie.map(m => m.movieId).sort())
+        expect(res?.body.data.series.map((s: Series) => s.id).sort()).toEqual(series.map(s => s.seriesId).sort())
+    })
+
+    test("filters on in_progress", async () => {
+        const params = new URLSearchParams({status: "in_progress"})
+        const res = await users[0]?.agent.get(`/v1/users/${users[1]?.details.id}/watchlist?${params.toString()}`)
+        expect(res?.status).toBe(200)
+
+        const [movie, series] = await Promise.all([
+            prisma.watchListMovie.findMany({where: {status: "IN_PROGRESS", userId: users[1]?.details.id as number}}),
+            prisma.watchListSeries.findMany({where: {status: "IN_PROGRESS", userId: users[1]?.details.id as number}})
+        ])
+        expect(res?.body.data.movies.map((m: Movie) => m.id).sort()).toEqual(movie.map(m => m.movieId).sort())
+        expect(res?.body.data.series.map((s: Series) => s.id).sort()).toEqual(series.map(s => s.seriesId).sort())
+    })
+})

@@ -48,12 +48,6 @@ test("unauthorized endpoint check", async () => {
     expect(res.status).toBe(401)
 })
 
-describe.todo("watchlist reads", () => {
-    test.todo("watchlist search")
-    test.todo("watchlist filter")
-})
-
-
 describe("movies", () => {
     afterEach(async () => {
         await prisma.watchListMovie.deleteMany()
