@@ -1,12 +1,12 @@
 import { useState, type ChangeEvent } from "react";
-import Dialog from "../../../components/Dialog";
-import SearchBar, { type SearchData } from "../../../components/SearchBar";
-import handleFetchMedia from "../../../features/tmdb/handlers/handleFetchMedia";
-import useContextUser from "../../../features/auth/hooks/useContextUser";
-import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import type { TmdbMovieSearch } from "../../../types/tmdb/Movies";
-import type { TmdbSeriesSearch } from "../../../types/tmdb/Series";
-import WatchGroupMediaItem from "./WatchGroupMediaItem";
+import Dialog from "../../../../components/Dialog";
+import SearchBar, { type SearchData } from "../../../../components/SearchBar";
+import handleFetchMedia from "../../../../features/tmdb/handlers/handleFetchMedia";
+import useContextUser from "../../../../features/auth/hooks/useContextUser";
+import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
+import type { TmdbMovieSearch } from "../../../../types/tmdb/Movies";
+import type { TmdbSeriesSearch } from "../../../../types/tmdb/Series";
+import WatchGroupMediaItem from "../WatchGroupMediaItem";
 import styles from "./WatchGroupAddMediaDialog.module.css"
 
 interface Props {

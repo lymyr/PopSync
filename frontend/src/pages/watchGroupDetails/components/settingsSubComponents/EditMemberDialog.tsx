@@ -1,9 +1,9 @@
 import { useRef } from "react"
 import Dialog from "../../../../components/Dialog"
 import styles from "./EditMemberDialog.module.css"
-import ConfirmRemoveMemberDialog from "./confirmationDialogs/ConfirmRemoveMemberDialog"
 import useContextMember from "../../../../features/watchGroup/hooks/useContextMember"
-import ConfirmPromoteMemberDialog from "./confirmationDialogs/ConfirmPromoteMemberDialog"
+import ConfirmRemoveMemberDialog from "./editMemberSubComponents/confirmationDialogs/ConfirmRemoveMemberDialog"
+import ConfirmPromoteMemberDialog from "./editMemberSubComponents/confirmationDialogs/ConfirmPromoteMemberDialog"
 
 interface Props { ref: React.RefObject<HTMLDialogElement | null> }
 

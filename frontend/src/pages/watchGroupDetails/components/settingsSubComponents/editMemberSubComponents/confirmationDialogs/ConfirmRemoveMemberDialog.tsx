@@ -1,12 +1,12 @@
 import { useEffect, useState, type RefObject } from "react";
 import styles from "./ConfirmRemoveMemberDialog.module.css"
-import type { LoadingErrorState } from "../../../../../types/LoadingErrorState";
-import Dialog from "../../../../../components/Dialog";
-import useContextWatchGroupDetails from "../../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
-import useContextUser from "../../../../../features/auth/hooks/useContextUser";
-import useContextMembers from "../../../../../features/watchGroup/hooks/useContextMembers";
-import useContextMember from "../../../../../features/watchGroup/hooks/useContextMember";
-import handleRemoveMember from "../../../../../features/watchGroup/handlers/handleRemoveMember";
+import type { LoadingErrorState } from "../../../../../../types/LoadingErrorState";
+import Dialog from "../../../../../../components/Dialog";
+import useContextWatchGroupDetails from "../../../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
+import useContextUser from "../../../../../../features/auth/hooks/useContextUser";
+import useContextMembers from "../../../../../../features/watchGroup/hooks/useContextMembers";
+import useContextMember from "../../../../../../features/watchGroup/hooks/useContextMember";
+import handleRemoveMember from "../../../../../../features/watchGroup/handlers/handleRemoveMember";
 
 interface Props {
     ref: RefObject<HTMLDialogElement | null>;

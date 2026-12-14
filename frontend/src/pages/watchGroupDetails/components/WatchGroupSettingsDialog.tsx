@@ -6,12 +6,12 @@ import type { LoadingErrorState } from "../../../types/LoadingErrorState";
 import authFetch from "../../../features/auth/utils/authFetch";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
 import { Link } from "react-router";
-import EditMemberDialog from "./editMemberDialog/EditMemberDialog";
+import EditMemberDialog from "./settingsSubComponents/EditMemberDialog";
 import MemberContext from "../../../features/watchGroup/contexts/MemberContext";
 import MembersContext from "../../../features/watchGroup/contexts/MembersContext";
-import WatchGroupInviteDialog from "./WatchGroupInviteDialog";
+import WatchGroupInviteDialog from "./settingsSubComponents/WatchGroupInviteDialog";
 import type { Member } from "../../../types/watchGroup/Member";
-import WatchGroupUninviteDialog from "./WatchGroupUninviteDialog";
+import WatchGroupUninviteDialog from "./settingsSubComponents/WatchGroupUninviteDialog";
 
 interface Response {
     data: Member[]

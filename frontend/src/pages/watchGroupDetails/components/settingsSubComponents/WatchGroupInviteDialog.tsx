@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import Dialog from "../../../components/Dialog";
-import InvitedUsersSection from "../../../components/watchGroup/InvitedUsersSection";
-import SelectedUsersContext from "../../../features/watchGroup/contexts/SelectedUsersContext";
-import useContextWatchGroupDetails from "../../../features/watchGroup/hooks/useContextWatchGroupDetails";
-import PreviousPageContext from "../../../features/generic/contexts/PreviousPageContext";
+import Dialog from "../../../../components/Dialog";
+import InvitedUsersSection from "../../../../components/watchGroup/InvitedUsersSection";
+import SelectedUsersContext from "../../../../features/watchGroup/contexts/SelectedUsersContext";
+import useContextWatchGroupDetails from "../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
+import PreviousPageContext from "../../../../features/generic/contexts/PreviousPageContext";
 import { Outlet } from "react-router";
-import type { User } from "../../../features/auth/contexts/UserContext";
+import type { User } from "../../../../features/auth/contexts/UserContext";
 import styles from "./WatchGroupInviteDialog.module.css"
-import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import useContextUser from "../../../features/auth/hooks/useContextUser";
-import handleCreateOrInviteWatchGroup from "../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup";
-import useContextMembers from "../../../features/watchGroup/hooks/useContextMembers";
-import UrlSearchParamsContext from "../../../features/generic/contexts/UrlSearchParamsContext";
+import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
+import useContextUser from "../../../../features/auth/hooks/useContextUser";
+import handleCreateOrInviteWatchGroup from "../../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup";
+import useContextMembers from "../../../../features/watchGroup/hooks/useContextMembers";
+import UrlSearchParamsContext from "../../../../features/generic/contexts/UrlSearchParamsContext";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>

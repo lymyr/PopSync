@@ -1,12 +1,12 @@
 import { useEffect, useState, type RefObject } from "react";
 import styles from "./ConfirmPromoteMemberDialog.module.css"
-import type { LoadingErrorState } from "../../../../../types/LoadingErrorState";
-import authFetch from "../../../../../features/auth/utils/authFetch";
-import Dialog from "../../../../../components/Dialog";
-import useContextWatchGroupDetails from "../../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
-import useContextUser from "../../../../../features/auth/hooks/useContextUser";
-import useContextMembers from "../../../../../features/watchGroup/hooks/useContextMembers";
-import useContextMember from "../../../../../features/watchGroup/hooks/useContextMember";
+import type { LoadingErrorState } from "../../../../../../types/LoadingErrorState";
+import authFetch from "../../../../../../features/auth/utils/authFetch";
+import Dialog from "../../../../../../components/Dialog";
+import useContextWatchGroupDetails from "../../../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
+import useContextUser from "../../../../../../features/auth/hooks/useContextUser";
+import useContextMembers from "../../../../../../features/watchGroup/hooks/useContextMembers";
+import useContextMember from "../../../../../../features/watchGroup/hooks/useContextMember";
 
 interface Props {
     ref: RefObject<HTMLDialogElement | null>;

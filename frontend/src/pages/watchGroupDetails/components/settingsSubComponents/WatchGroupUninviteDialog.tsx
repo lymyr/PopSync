@@ -1,12 +1,12 @@
 import { useState, type RefObject } from "react"
-import Dialog from "../../../components/Dialog"
-import type { LoadingErrorState } from "../../../types/LoadingErrorState"
-import useContextMember from "../../../features/watchGroup/hooks/useContextMember"
-import useContextMembers from "../../../features/watchGroup/hooks/useContextMembers"
-import useContextUser from "../../../features/auth/hooks/useContextUser"
+import Dialog from "../../../../components/Dialog"
+import type { LoadingErrorState } from "../../../../types/LoadingErrorState"
+import useContextMember from "../../../../features/watchGroup/hooks/useContextMember"
+import useContextMembers from "../../../../features/watchGroup/hooks/useContextMembers"
+import useContextUser from "../../../../features/auth/hooks/useContextUser"
 import styles from "./WatchGroupUninviteDialog.module.css"
 import { useParams } from "react-router"
-import handleRemoveMember from "../../../features/watchGroup/handlers/handleRemoveMember"
+import handleRemoveMember from "../../../../features/watchGroup/handlers/handleRemoveMember"
 
 interface Props {
     ref: RefObject<HTMLDialogElement | null>

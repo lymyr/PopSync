@@ -8,7 +8,7 @@ import SectionText from "../../components/SectionText";
 import type { WatchGroupDetailsContextType } from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
 import WatchGroupDetailsContext from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
 import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
-import WatchGroupAddMediaDialog from "./components/WatchGroupAddMediaDialog";
+import WatchGroupAddMediaDialog from "./components/addMediaSubComponents/WatchGroupAddMediaDialog";
 
 interface ValidationErrors {
     validationErrors?: {id: {msg: string }}
