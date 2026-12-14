@@ -1,9 +1,5 @@
 import { createContext } from "react";
-
-export interface WatchGroup {
-    name: string;
-    id: number;
-}
+import type { WatchGroup } from "../../../types/watchGroup/WatchGroup";
 
 interface Context {
     watchGroups: WatchGroup[]

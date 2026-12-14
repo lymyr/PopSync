@@ -1,0 +1,42 @@
+.container {
+    position: relative;
+}
+
+.list {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.list p {
+    text-wrap: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.container :global(.error-text) {
+    margin-top: 4px;
+    text-align: right;
+}
+
+.container a {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    isolation: isolate;
+    z-index: 0;
+}
+
+.buttonContainer {
+    isolation: isolate;
+    z-index: 1;
+
+    display: flex;
+    gap: 8px;
+}
+
+.buttonContainer {
+    height: fit-content;
+}
