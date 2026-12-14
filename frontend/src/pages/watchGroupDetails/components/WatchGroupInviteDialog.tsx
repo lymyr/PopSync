@@ -11,6 +11,7 @@ import type { LoadingErrorState } from "../../../types/LoadingErrorState";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
 import handleCreateOrInviteWatchGroup from "../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup";
 import useContextMembers from "../../../features/watchGroup/hooks/useContextMembers";
+import UrlSearchParamsContext from "../../../features/generic/contexts/UrlSearchParamsContext";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
@@ -72,7 +73,13 @@ export default function WatchGroupInviteDialog({ref} : Props) {
     
     return (
         <SelectedUsersContext value={{selectedUsers, setSelectedUsers}}>
-            <Dialog headerText="Invite Members" ref={ref} disableClose={state.loading}>
+            <UrlSearchParamsContext value={new URLSearchParams({watchGroupFilter: watchGroup.id.toString()})}>
+                <PreviousPageContext value={`/watch-groups/${watchGroup.id}`}>
+                    <Outlet /> {/* InviteUsersDialog.tsx */}
+                </PreviousPageContext>
+            </UrlSearchParamsContext>
+
+            <Dialog headerText="Send Invites" ref={ref} disableClose={state.loading}>
                 <form 
                     className={styles.container}
                     onSubmit={(e) => {
@@ -93,10 +100,6 @@ export default function WatchGroupInviteDialog({ref} : Props) {
                     </button>
                 </form>
             </Dialog>
-
-            <PreviousPageContext value={`/watch-groups/${watchGroup.id}`}>
-                <Outlet />
-            </PreviousPageContext>
         </SelectedUsersContext>
     )
 }

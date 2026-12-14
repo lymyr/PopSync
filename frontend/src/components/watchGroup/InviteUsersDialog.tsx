@@ -9,7 +9,7 @@ import styles from "./InviteUsersDialog.module.css"
 import useContextSelectedUsers from "../../features/watchGroup/hooks/useContextSelectedUsers";
 import { useNavigate } from "react-router";
 import PreviousPageContext from "../../features/generic/contexts/PreviousPageContext";
-import MembersContext from "../../features/watchGroup/contexts/MembersContext";
+import UrlSearchParamsContext from "../../features/generic/contexts/UrlSearchParamsContext";
 
 interface State extends LoadingErrorState {
     showLoadMore: boolean;
@@ -17,12 +17,10 @@ interface State extends LoadingErrorState {
 }
 
 export default function InviteUsersDialog() {
-    // to add invited in /watch-groups/:id/invite view
-    const wgDetailsContext = useContext(MembersContext)
-    
     const {setUser} = removeNullType(useContext(UserContext))
     const {selectedUsers, setSelectedUsers} = useContextSelectedUsers()
     const prevPageLink = removeNullType(useContext(PreviousPageContext))
+    const urlSearchParamsContext = useContext(UrlSearchParamsContext)
 
     const dialogRef = useRef<HTMLDialogElement>(null)
     const nav = useNavigate()
@@ -45,7 +43,10 @@ export default function InviteUsersDialog() {
 
     async function handleSearchUsers(signal?: AbortSignal | null | undefined, freshUser?: boolean) {
         try {
-            const searchParams = new URLSearchParams([["username", inputValue]])
+            const searchParams = new URLSearchParams([
+                ["username", inputValue],
+                ...urlSearchParamsContext ? urlSearchParamsContext : []
+            ])
             if (state.lastId !== null && !freshUser)
                 searchParams.append("lastId", state.lastId.toString())
             
@@ -120,8 +121,7 @@ export default function InviteUsersDialog() {
                         {
                             users.length > 0 &&
                             users.map(u => {
-                                const includes = 
-                                    selectedUsers.map(u => u.id).includes(u.id) || wgDetailsContext?.members.map(u => u.id).includes(u.id)
+                                const includes = selectedUsers.map(u => u.id).includes(u.id)
                                 return (
                                     <li 
                                         key={u.id}
