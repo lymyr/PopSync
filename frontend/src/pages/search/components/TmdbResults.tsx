@@ -85,7 +85,6 @@ export default function TmdbResults({
                     <ul className={styles.container}>
                         {
                             // todo: optimize image by using srcset
-                            // todo: add media details page
                             searchState.results.map((r) => {
                                 if ("title" in r)
                                     return (

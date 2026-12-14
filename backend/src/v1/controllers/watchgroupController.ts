@@ -60,7 +60,6 @@ export async function getWatchGroupDetails(req: Request<{id: number}>, res: Resp
     res.json({ data: { id: data?.id, name: data?.name, isAdmin: req.wgUser.isAdmin } })
 }
 
-// todo: add pagination here
 export async function getWatchGroupMembers(req: Request<{id: number}, {}, {}, {lastUserId?: string}>, res: Response) {
     const data = await queryWatchGroupMembers(
         req.params.id, 

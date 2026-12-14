@@ -8,7 +8,6 @@ export default function MovieDetails({media}: { media: TypedSeries | TypedMovie 
     // const backdropSizes = ["w300", "w780", "w1280", "original"]
     // const posterSizes = "poster_sizes": ["w92", "w154", "w185", "w342", "w500", "w780", "original"]
 
-    // TODO: ADD WATCHLIST BUTTONS
     return (
         <div className={styles.container}>
             <div>

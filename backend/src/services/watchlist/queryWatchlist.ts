@@ -142,20 +142,17 @@ type query = {
     search: string | undefined
 }
 
-// todo: add return order by dateUpdated in watch group and in watchlist
 export default async function queryWatchlist(
     validatedCurrentUserId: number, 
     toCompareWithValidatedUserIds?: number[],
     query?: query
 ) {
     // paranoid check in case of sql injection
-
     [validatedCurrentUserId, ...toCompareWithValidatedUserIds ? toCompareWithValidatedUserIds : []].map(id => {
         if (typeof id != "number")
             throw new Error("userId is not an integer")
         return id
     }) 
-    
 
     const queryTasks: QueryTaskType = [
         prisma.$queryRawUnsafe<WatchlistMovieComparisonTypes[]>(

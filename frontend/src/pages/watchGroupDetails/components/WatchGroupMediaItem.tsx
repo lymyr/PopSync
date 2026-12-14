@@ -11,7 +11,6 @@ interface Props {
     data: TmdbMovieSearch | TmdbSeriesSearch
 }
 
-// todo: add hasAdded and if hasAdded = true then it will prompt parent to refetch comparison media
 export default function WatchGroupMediaItem({data}: Props) {
     const {watchGroup} = useContextWatchGroupDetails()
     const {setUser} = useContextUser()

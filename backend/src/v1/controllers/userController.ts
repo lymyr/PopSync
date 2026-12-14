@@ -138,8 +138,7 @@ export async function createGuest(req: Request, res: Response) {
         RETURNING *;
     `
     const guest = guestArr[0] as User
-    // put in here for now (todo: add tests here)
-    await deleteGuests()
+    await deleteGuests() // put in here for now
 
     req.logIn(guest, (err) => {
         if (err)
