@@ -7,10 +7,11 @@ import authFetch from "../../../features/auth/utils/authFetch";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
 import { Link } from "react-router";
 import EditMemberDialog from "./editMemberDialog/EditMemberDialog";
-import type { Member } from "../../../features/watchGroup/contexts/MemberContext";
 import MemberContext from "../../../features/watchGroup/contexts/MemberContext";
 import MembersContext from "../../../features/watchGroup/contexts/MembersContext";
 import WatchGroupInviteDialog from "./WatchGroupInviteDialog";
+import type { Member } from "../../../types/watchGroup/Member";
+import WatchGroupUninviteDialog from "./WatchGroupUninviteDialog";
 
 interface Response {
     data: Member[]
@@ -30,6 +31,7 @@ export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HT
     const [pickedUser, setPickedUser] = useState<Member | null>(null)
     const editRef = useRef<HTMLDialogElement | null>(null)
     const inviteRef = useRef<HTMLDialogElement | null>(null)
+    const uninviteRef = useRef<HTMLDialogElement | null>(null)
 
     useEffect(() => {
         const controller = new AbortController();
@@ -59,6 +61,7 @@ export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HT
         <>
         <MembersContext value={{members, setMembers}}>
             <MemberContext value={{member: pickedUser, setMember: setPickedUser}}>
+                <WatchGroupUninviteDialog ref={uninviteRef}/>
                 <EditMemberDialog ref={editRef}/>
             </MemberContext>
             
@@ -101,7 +104,6 @@ export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HT
                                         <Link to={`/profile/${u.id}`} />
                                     </div>
                                     {
-
                                         u.accepted &&
                                          watchGroup.isAdmin && 
                                          u.id != user?.id && 
@@ -119,6 +121,10 @@ export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HT
                                         !u.accepted &&
                                             <button 
                                                 disabled={!watchGroup.isAdmin}
+                                                onClick={() => {
+                                                    setPickedUser(u)
+                                                    uninviteRef.current?.showModal()
+                                                }}
                                             >
                                                 { watchGroup.isAdmin ?
                                                     "Cancel Invite" :

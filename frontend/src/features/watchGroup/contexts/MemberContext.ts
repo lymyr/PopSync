@@ -1,12 +1,5 @@
 import { createContext } from "react"
-
-export interface Member {
-    id: number;
-    username: string;
-    pfpPath: string;
-    isAdmin: boolean;
-    accepted: boolean;
-}
+import type { Member } from "../../../types/watchGroup/Member"
 
 export interface MemberStateContextType {
     member: Member | null

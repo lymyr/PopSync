@@ -1,5 +1,5 @@
 import { createContext } from "react"
-import type {Member} from "./MemberContext"
+import type { Member } from "../../../types/watchGroup/Member"
 
 export interface MembersStateContextType {
     members: Member[]

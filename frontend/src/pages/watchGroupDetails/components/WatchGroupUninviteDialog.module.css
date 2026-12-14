@@ -1,0 +1,17 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--inline-space);
+    padding-top: 4px;
+}
+
+.buttonContainer {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.buttonContainer button {
+    padding: 4px 24px;
+}
