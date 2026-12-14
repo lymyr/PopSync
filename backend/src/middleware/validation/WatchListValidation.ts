@@ -60,7 +60,7 @@ export default class WatchListValidation extends Validation {
             if (status == "PLANNED" && req.body.rating !== null)
                 return false
             return true
-        }).withMessage("You cannot set rating if you haven't watched the show")
+        }).withMessage("You cannot set rating if you haven't watched the show (status: Planned)")
     static isOwner = UserValidation.userId().bail().custom((userId, meta) => {
         const req = meta.req as Request
         if (userId !== req.user?.id) {

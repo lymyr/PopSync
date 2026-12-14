@@ -14,7 +14,7 @@ export async function getWatchList(req: Request<{userId: number}, {}, {}, {searc
 
 export async function addToMovieWatchList(req: Request<{}, {}, BodyPayload>, res: Response) {
     const userId = req.user?.id as number
-    await prisma.watchListMovie.create({
+    const data = await prisma.watchListMovie.create({
         data: {
             userId,
             movieId: req.body.id,
@@ -22,12 +22,12 @@ export async function addToMovieWatchList(req: Request<{}, {}, BodyPayload>, res
             rating: req.body.rating
         }
     })
-    res.sendStatus(201)
+    res.status(201).json({data})
 }
 
 export async function updateMovieWatchList(req: Request<{movieId: number}, {}, Omit<BodyPayload, "id">>, res: Response) {
     const userId = req.user?.id as number
-    await prisma.watchListMovie.update({
+    const data = await prisma.watchListMovie.update({
         where: {
             userId_movieId: {
                 userId,
@@ -40,7 +40,7 @@ export async function updateMovieWatchList(req: Request<{movieId: number}, {}, O
         }
     })
 
-    res.sendStatus(200)
+    res.status(200).json({data})
 }
 
 export async function deleteMovieWatchList(req: Request<{movieId: number}, {}, {}>, res: Response) {
@@ -59,21 +59,21 @@ export async function deleteMovieWatchList(req: Request<{movieId: number}, {}, {
 
 export async function addToSeriesWatchList(req: Request<{}, {}, BodyPayload>, res: Response) {
     const userId = req.user?.id as number
-    await prisma.watchListSeries.create({
+    const data = await prisma.watchListSeries.create({
         data: {
             userId,
             seriesId: req.body.id,
             status: req.body.status
         }
     })
-    res.sendStatus(201)
+    res.status(201).json({data})
 }
 
 
 export async function updateSeriesWatchList(req: Request<{seriesId: number}, {}, Omit<BodyPayload, "id">>, res: Response) {
     const userId = req.user?.id as number
     
-    await prisma.watchListSeries.update({
+    const data = await prisma.watchListSeries.update({
         where: {
             userId_seriesId: {
                 userId,
@@ -86,7 +86,7 @@ export async function updateSeriesWatchList(req: Request<{seriesId: number}, {},
         }
     })
 
-    res.sendStatus(200)
+    res.status(200).json({data})
 }
 
 export async function deleteSeriesWatchList(req: Request<{seriesId: number}, {}, {}>, res: Response) {

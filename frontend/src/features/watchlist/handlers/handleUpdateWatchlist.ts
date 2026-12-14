@@ -1,51 +1,49 @@
-import type { TypedWlMovie, TypedWlSeries, WatchlistCommons } from "../../../types/watchlist/Watchlist";
+import type { WatchListMovie, WatchlistSeries, WatchlistCommons } from "../../../types/watchlist/Watchlist";
 import type { User } from "../../auth/contexts/UserContext";
 import authFetch from "../../auth/utils/authFetch";
 
-interface TypedError {type: "error"; error: string}
+interface Error {error: string}
 
 interface ValErr {
     validationErrors?: {
-        hasWatched?: {msg: string}
+        status?: {msg:string}
         rating?: {msg: string}
     }
 }
 
+type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated">
+type Id = Pick<WatchlistSeries, "seriesId"> | Pick<WatchListMovie, "movieId">
 
 export default async function handleUpdateWatchlist(
-    type: "series" | "movie",
-    id: number,
+    id: Id,
     user: User,
     setUser: React.Dispatch<React.SetStateAction<User | null>>,
-    hasWatched: WatchlistCommons["hasWatched"],
-    rating: WatchlistCommons["rating"]
-): Promise<TypedWlMovie | TypedWlSeries | TypedError> {
+    body: Payload
+): Promise<WatchListMovie | WatchlistSeries | Error> {
     try {
-        const body = JSON.stringify({ hasWatched, rating })
         const res = await authFetch(
-            `/v1/users/${user.id}/watchlist/${type == "movie" ? "movies" : type}/${id}`, 
+            `/v1/users/${user.id}/watchlist/${"movieId" in id ? "movies" : "series"}/${"movieId" in id ? id.movieId satisfies number: id.seriesId satisfies number}`, 
             setUser, 
             {method: "put"}, 
-            body
+            JSON.stringify(body)
         )
         if (!res.ok) {
             if (res.headers.get("content-type")?.includes("application/json")) {
                 const json = await res.json() as ValErr
                 if (!json.validationErrors)
                     throw new Error("something went wrong")
-                throw new Error(json.validationErrors.rating?.msg || json.validationErrors.hasWatched?.msg || "something went wrong")
+                throw new Error(json.validationErrors.rating?.msg || json.validationErrors.status?.msg || "something went wrong")
             }
             else
                 throw new Error("something went wrong")
         }
-        const returnValue = { hasWatched, rating, dateAdded: new Date(), dateUpdated: new Date() }
-        if (type == "movie")
-            return {...returnValue, type, movieId: id}
-        return {...returnValue, type, seriesId: id}
+        
+        const json = await res.json() as {data: WatchListMovie | WatchlistSeries}
+        return json.data
     }
     catch(e) {
         if (e instanceof Error)
-            return {type: "error", error: e.message}
-        return {type: "error", error: "something went wrong"}
+            return { error: e.message}
+        return { error: "something went wrong"}
     }
 }

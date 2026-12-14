@@ -1,35 +1,38 @@
-import type { TypedWlMovie, TypedWlSeries, WatchlistCommons } from "../../../types/watchlist/Watchlist";
+import type { WatchlistCommons, WatchListMovie, WatchlistSeries } from "../../../types/watchlist/Watchlist";
 import type { User } from "../../auth/contexts/UserContext";
 import authFetch from "../../auth/utils/authFetch";
 
-interface TypedError {type: "error"; error: string}
+type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated"> & {id: number}
+type Id = {movieId: number} | {seriesId: number}
+interface Error {error: string}
 
 export default async function handleAddWatchlist(
-    type: "series" | "movie",
-    id: number,
+    id: Id,
     user: User,
     setUser: React.Dispatch<React.SetStateAction<User | null>>,
-    hasWatched: WatchlistCommons["hasWatched"] = false,
+    status: WatchlistCommons["status"] = "PLANNED",
     rating: WatchlistCommons["rating"] = null
-): Promise<TypedWlMovie | TypedWlSeries | TypedError> {
+): Promise<WatchListMovie | WatchlistSeries | Error> {
     try {
-        const body = JSON.stringify({ id, hasWatched, rating })
+        const body = { 
+            id: "movieId" in id ? id.movieId : id.seriesId, 
+            status, 
+            rating
+        } satisfies Payload
         const res = await authFetch(
-            `/v1/users/${user.id}/watchlist/${type == "movie" ? "movies" : type}`, 
+            `/v1/users/${user.id}/watchlist/${"movieId" in id ? "movies" : "series"}`, 
             setUser, 
             {method: "post"}, 
-            body
+            JSON.stringify(body)
         )
         if (!res.ok)
             throw new Error("something went wrong")
-        const returnValue = { hasWatched, rating, dateAdded: new Date(), dateUpdated: new Date() }
-        if (type == "movie")
-            return {...returnValue, type, movieId: id}
-        return {...returnValue, type, seriesId: id}
+        const json = await res.json() as {data: WatchListMovie | WatchlistSeries}
+        return json.data
     }
     catch(e) {
         if (e instanceof Error)
-            return {type: "error", error: e.message}
-        return {type: "error", error: "something went wrong"}
+            return { error: e.message}
+        return { error: "something went wrong"}
     }
 }

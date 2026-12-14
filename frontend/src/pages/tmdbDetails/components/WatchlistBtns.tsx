@@ -6,7 +6,7 @@ import styles from "./WatchlistBtns.module.css"
 import UserContext, { type User } from "../../../features/auth/contexts/UserContext"
 import type { LoadingErrorState } from "../../../types/LoadingErrorState"
 import EditWatchlistDialog from "../../../components/watchlist/EditWatchlistDialog"
-import type { TypedWlMovie, TypedWlSeries } from "../../../types/watchlist/Watchlist"
+import type { WatchListMovie, WatchlistSeries } from "../../../types/watchlist/Watchlist"
 
 export default function WatchlistBtns({media}: {media: TypedMovie | TypedSeries}) {
     const {user, setUser} = removeNullType(useContext(UserContext))
@@ -14,12 +14,7 @@ export default function WatchlistBtns({media}: {media: TypedMovie | TypedSeries}
         loading: false,
         error: null
     })
-    const [watchlist, setWatchlist] = useState<TypedWlMovie | TypedWlSeries | null>(
-        media.watchlist === null ? null : 
-            media.type == "movie" ? 
-                {type: "movie", ...media.watchlist} :
-                {type: "series", ...media.watchlist}
-    )
+    const [watchlist, setWatchlist] = useState<WatchListMovie | WatchlistSeries | null>(media.watchlist)
 
     const editWatchlistRef = useRef<HTMLDialogElement>(null)
 
@@ -32,8 +27,13 @@ export default function WatchlistBtns({media}: {media: TypedMovie | TypedSeries}
                             className="actionBtn"
                             onClick={async () => {
                                 setBtnState({loading: true, error: null})
-                                const res = await handleAddWatchlist(media.type, media.id, user as User, setUser)
-                                if (res.type == "error")
+                                const res = await handleAddWatchlist(
+                                    "title" in media ? 
+                                        {movieId: media.id} : {seriesId: media.id}, 
+                                    user as User, 
+                                    setUser
+                                )
+                                if ("error" in res)
                                     setBtnState({loading: false, error: res.error})
                                 else {
                                     setBtnState({loading: false, error: null})

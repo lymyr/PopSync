@@ -5,19 +5,18 @@ import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import handleRemoveWatchlist from "../../features/watchlist/handlers/handleRemoveWatchlist";
-import type { TypedWlMovie, TypedWlSeries } from "../../types/watchlist/Watchlist";
+import type { WatchListMovie, WatchlistSeries } from "../../types/watchlist/Watchlist";
+
+type Id = Pick<WatchListMovie, "movieId"> | Pick<WatchlistSeries, "seriesId">
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
     parentRef?: React.RefObject<HTMLDialogElement | null>
-    media: {
-        type: "series" | "movie";
-        id: number;
-    }
-    setWatchlist: React.Dispatch<React.SetStateAction<TypedWlMovie | TypedWlSeries | null>>
+    id: Id,
+    setWatchlist: React.Dispatch<React.SetStateAction<WatchListMovie | WatchlistSeries | null>>
 }
 
-export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef, setWatchlist}: Props) {
+export default function DeleteWatchlistConfirmationDialog({ref, id, parentRef, setWatchlist}: Props) {
     const [isChecked, setIsChecked] = useState(false)
     const [buttonState, setButtonState] = useState<LoadingErrorState>({
         loading: false,
@@ -67,7 +66,7 @@ export default function DeleteWatchlistConfirmationDialog({ref, media, parentRef
                             if (user === null)
                                 throw new Error("not logged in")
                             setButtonState({loading: true, error: null})
-                            const error = await handleRemoveWatchlist(media.type, media.id, user, setUser)
+                            const error = await handleRemoveWatchlist(id, user, setUser)
                             if (error)
                                 setButtonState({loading: false, error: error})
                             else {

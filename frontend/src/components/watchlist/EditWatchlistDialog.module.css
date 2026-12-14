@@ -7,13 +7,23 @@
     gap: 12px;
 }
 
+.container div:has(> select),
 .container div:has(> input) {
     display: flex;
     gap: 4px;
 }
 
+.container :global(.info-text) {
+    margin-top: -4px;
+}
+
 .container div:has(> input[inputMode="decimal"]) {
     flex-direction: column;
+}
+
+.selectContainer {
+    flex-direction: column;
+    width: fit-content;
 }
 
 .buttonContainer {

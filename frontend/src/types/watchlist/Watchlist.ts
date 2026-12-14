@@ -1,9 +1,9 @@
 export interface WatchlistCommons {
     // userId: number; removed for typescript convenience
-    hasWatched: boolean;
     rating: string | null;
     dateAdded: string | Date;
     dateUpdated: string | Date;
+    status: "PLANNED" | "IN_PROGRESS" | "DROPPED" | "WATCHED"
 }
 
 export interface WatchListMovie extends WatchlistCommons {
@@ -12,12 +12,4 @@ export interface WatchListMovie extends WatchlistCommons {
 
 export interface WatchlistSeries extends WatchlistCommons {
     seriesId: number
-}
-
-export interface TypedWlMovie extends WatchListMovie {
-    type: "movie"
-}
-
-export interface TypedWlSeries extends WatchlistSeries {
-    type: "series"
 }
