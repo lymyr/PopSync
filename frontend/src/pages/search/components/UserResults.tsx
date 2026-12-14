@@ -8,7 +8,6 @@ import SectionText from "../../../components/SectionText"
 import fetchSearchUser from "../../../features/search/utils/fetchSearchUser"
 
 export interface UserSearchResult {
-    type: "user";
     id: number;
     username: string;
     pfpPath: string;
@@ -53,9 +52,9 @@ export default function UserResults({
                         ...searchState,
                         canFetch: res.canFetch,
                         results: [
-                            ...searchState.lastUserId !== null ? searchState.results : [], 
-                            ...res.data.map(u => {return {...u, type: "user"}})
-                        ] as UserSearchResult[]
+                            ...searchState.lastUserId !== null ? searchState.results as UserSearchResult[] : [], 
+                            ...res.data
+                        ] satisfies UserSearchResult[]
                     })
                 }
                 else 
@@ -84,7 +83,7 @@ export default function UserResults({
                 <ul className={styles.container}>
                     {
                         searchState.results.map(u => {
-                            if (u.type == "user")
+                            if ("pfpPath" in u)
                                 return (
                                     <li key={u.id}>
                                         <Link to={`/profile/${u.id}`}>

@@ -3,8 +3,7 @@ import HeaderSection from "../../components/HeaderSection";
 import { useEffect, useState } from "react";
 import TmdbResults from "./components/TmdbResults";
 import SectionText from "../../components/SectionText";
-import type { SearchData } from "../../components/Header";
-import UserResults from "./components/UserResults";
+import UserResults, { type UserSearchResult } from "./components/UserResults";
 import type { TmdbMovieSearch } from "../../types/tmdb/Movies";
 import type {  TmdbSeriesSearch } from "../../types/tmdb/Series";
 
@@ -14,7 +13,7 @@ export interface State {
 }
 
 export type SearchState = {
-    results: TmdbMovieSearch[] | TmdbSeriesSearch[];
+    results: TmdbMovieSearch[] | TmdbSeriesSearch[] | UserSearchResult[];
     canFetch: boolean;
     page: number;
     lastUserId: number | null;
@@ -22,13 +21,17 @@ export type SearchState = {
 
 export default function SearchResults() {
     const param = useParams()
-    const typedFilter = param.filter as unknown as SearchData["filter"]
+    if (param.filter === undefined)
+        throw new Error("filter param is undefined")
+    if (!(param.filter == "series" || param.filter == "movies" || param.filter == "users"))
+        throw new Error(`unknown filter param: ${param.filter}`)
+
     const loc = useLocation()
     const searchQ = new URLSearchParams(loc.search).get("query")
     if (typeof searchQ != "string")
         throw new Error("search query is undefined")
     
-    const headerText = typedFilter.split("").map((c, i) => {
+    const headerText = param.filter.split("").map((c, i) => {
         if (i == 0)
             return c.toUpperCase()
         return c
@@ -53,16 +56,16 @@ export default function SearchResults() {
             lastUserId: null,
             page: 1
         })
-    }, [loc.search, param.filter, typedFilter])
+    }, [loc.search, param.filter])
 
     return (
         <HeaderSection title={`${headerText} Results`}>
             {
-                typedFilter != "users" ?
+                param.filter != "users" ?
                     <TmdbResults
                         searchState={searchState}
                         setSearchState={setSearchState}
-                        filter={typedFilter}
+                        filter={param.filter}
                         searchQ={searchQ}
                         loading={loading}
                         error={error}
@@ -87,7 +90,9 @@ export default function SearchResults() {
                     <SectionText text={"Loading..."}/> :
                 searchState.canFetch && 
                     <button onClick={() => {
-                        if (typedFilter != "users")
+                        if (!(param.filter == "series" || param.filter == "movies" || param.filter == "users"))
+                            throw new Error(`unknown filter param: ${param.filter}`)
+                        if (param.filter != "users")
                             setSearchState({...searchState, page: searchState.page+1})
                         else
                             setSearchState({...searchState, lastUserId: searchState.results[searchState.results.length-1].id})

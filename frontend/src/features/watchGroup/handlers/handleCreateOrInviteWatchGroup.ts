@@ -1,6 +1,6 @@
 import type { User } from "../../auth/contexts/UserContext";
 import authFetch from "../../auth/utils/authFetch";
-import type { WatchGroup } from "../contexts/WatchGroupListContext";
+import type { WatchGroup } from "../../../types/watchGroup/WatchGroup";
 
 interface Body {
     members: {
