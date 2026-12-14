@@ -209,7 +209,6 @@ describe("guest", () => {
     test("create authenticated guest", async () => {
         const deleteAccSpy = vi.spyOn(delGuestModule, "deleteGuests")
         const res = await request(app).post("/v1/users/guests")
-        console.log(res.text)
         expect(res.status).toBe(201)
 
         const [newUser, newSesh] = await Promise.all([
