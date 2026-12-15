@@ -6,7 +6,7 @@ import authFetch from "../../auth/utils/authFetch"
 type ReturnValue = {
     data: TmdbMovieSearch[] | TmdbSeriesSearch[];
     canFetch: boolean;
-} | { error: string }
+} | { error: Error }
 
 export default async function handleFetchMedia(
     searchQuery: string, 
@@ -41,7 +41,7 @@ export default async function handleFetchMedia(
     }
     catch(e) {
         if (e instanceof Error)
-            return {error: e.message}
-        return {error: "Something went wrong"}
+            return {error: e}
+        return {error: new Error("Something went wrong")}
     }
 }

@@ -51,7 +51,7 @@ export default function TmdbResults({
                     })
                 }
                 else
-                    throw new Error(res.error)
+                    throw res.error
                 /* 
                     CAUTION: havent tested this thoroughly 
 
