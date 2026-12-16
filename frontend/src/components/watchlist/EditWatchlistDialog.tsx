@@ -8,8 +8,8 @@ import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import handleUpdateWatchlist from "../../features/watchlist/handlers/handleUpdateWatchlist";
 import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
-import addWatchStatusType from "../../features/watchlist/utils/addWatchStatusType";
-import formatWatchStatus from "../../features/watchlist/utils/formatWatchStatus";
+import addWatchStatusType from "../../features/watchStatus/utils/addWatchStatusType";
+import formatWatchStatus from "../../features/watchStatus/utils/formatWatchStatus";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>

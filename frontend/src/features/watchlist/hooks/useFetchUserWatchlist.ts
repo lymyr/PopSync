@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import authFetch from "../../auth/utils/authFetch";
 import type { User } from "../../auth/contexts/UserContext";
 import type { MediaComparison } from "../../../types/mediaComparison/MediaComparison";
+import isValidWatchStatus from "../../watchStatus/utils/isValidWatchStatus";
 
 interface State {
     data: MediaComparison,
@@ -23,6 +24,7 @@ interface ValidationErrors {
 export default function useFetchUserWatchlist(
     id: number | string, 
     setUser: React.Dispatch<React.SetStateAction<User | null>>, 
+    watchStatus?: string | null,
     searchQ?: string | null,
     lastId?: LastIds
 ) {
@@ -38,30 +40,19 @@ export default function useFetchUserWatchlist(
     useEffect(() => {
         const controller = new AbortController();
         (async () => {
-            const searchParams = searchQ ? new URLSearchParams({search: searchQ}) : null;
-            const movieParams = lastId?.movie ? new URLSearchParams([
-                ["lastMovieId", lastId.movie]
-            ]) : null
-            const seriesParams = lastId?.series ? new URLSearchParams([
-                ["lastSeriesId", lastId.series]
-            ]) : null
-
-            const finalParams = 
-                searchParams ? 
-                    movieParams ? 
-                        seriesParams ?
-                            new URLSearchParams([...searchParams, ...movieParams, ...seriesParams]) :
-                        new URLSearchParams([...searchParams, ...movieParams]) 
-                    : searchParams 
-                : movieParams ?
-                    seriesParams ?
-                        new URLSearchParams([ ...movieParams, ...seriesParams]) :
-                    movieParams :
-                null
+            const finalParams = new URLSearchParams()
+            if (searchQ)
+                finalParams.append("search", searchQ)
+            if (lastId?.movie)
+                finalParams.append("lastMovieId", lastId.movie)
+            if (lastId?.series)
+                finalParams.append("lastSeriesId", lastId.series)
+            if (watchStatus && isValidWatchStatus(watchStatus.toUpperCase()))
+                finalParams.append("status", watchStatus.toUpperCase())
 
             setState({...state, error: null, loading: true})
             try {
-                const res = await authFetch(`/v1/users/${id}/watchlist${finalParams ? `?${finalParams.toString()}` : ""}`, setUser, {signal: controller.signal})
+                const res = await authFetch(`/v1/users/${id}/watchlist?${finalParams.toString()}`, setUser, {signal: controller.signal})
                 if (!res.ok) {
                     if (res.headers.get("content-type")?.includes("application/json")) {
                         const json = await res.json() as ValidationErrors
@@ -91,7 +82,7 @@ export default function useFetchUserWatchlist(
         return () => controller.abort()
         
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id, searchQ, lastId?.movie, lastId?.series])
+    }, [id, searchQ, lastId?.movie, lastId?.series, watchStatus])
 
     return state
 }
