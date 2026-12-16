@@ -16,7 +16,7 @@ export default class WatchgroupValidation extends Validation {
     static lastId = query("lastId").if(val => val !== undefined).isInt()
     static type = query("type").if(val => val !== undefined).isString().custom((val: string) => val.toLowerCase() == "pending").withMessage("expected type to be 'pending'")
 
-    static name = body("name").isString().trim()
+    static name = body("name").isString().trim().isLength({min: 1, max: 30}).withMessage("Watch group name must be 1-30 characters")
 
     static members = body("members").isArray().if(arr => arr.length > 0)
         .custom((memArr: WatchgroupBodyType["members"]) => {

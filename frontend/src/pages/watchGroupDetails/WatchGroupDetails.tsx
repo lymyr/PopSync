@@ -87,7 +87,7 @@ export default function WatchGroupDetails() {
                             }}>
                                 Settings
                             </button>
-                            <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg}/>
+                            <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg} setWatchGroup={setWg}/>
                         </div>
                 }
 

@@ -8,6 +8,7 @@ import queryWatchGroupMembers from "../../services/watchgroup/queryWatchGroupMem
 import type { WatchStatus } from "../../../generated/prisma/enums.ts";
 import { baseWatchGroupMovieQuery, baseWatchGroupSeriesQuery } from "../../services/watchgroup/baseWatchGroupMediaQuery.ts";
 import queryWatchGroupUserMovieWatchlist from "../../services/watchgroup/queryWatchGroupUserMovieWatchlist.ts";
+import { matchedData } from "express-validator";
 
 export async function createWatchgroup(req: Request<{}, {}, WatchgroupBodyType>, res: Response) {
     const data = await prisma.watchGroup.create({
@@ -68,6 +69,15 @@ export async function getWatchGroupMembers(req: Request<{id: number}, {}, {}, {l
             undefined
     )
     res.json({ data })
+}
+
+export async function updateGroupName(req: Request, res: Response) {
+    const sent = matchedData(req) as {id: number, name: string}
+    const data = await prisma.watchGroup.update({
+        where: {id: sent.id},
+        data: {name: sent.name}
+    })
+    res.json({data})
 }
 
 export async function acceptWatchgroupInvite(req: Request<{id: number}>, res: Response) {

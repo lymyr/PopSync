@@ -212,8 +212,7 @@ describe("watchgroup creation", () => {
                 members: [],
                 name: ""
             })
-        expect(res?.status).toBe(201)
-        expect(res?.body.data.name).toBe(`${users[0]?.details.username}'s watch group`)
+        expect(res?.status).toBe(400)
     })
 })
 
@@ -349,6 +348,56 @@ describe("watchgroup read and updates", () => {
             expect(m.accepted).toBe(false)
         })
         await prisma.watchGroupUser.deleteMany({ where: { userId: {not: users[0]?.details.id as number}}})
+    })
+
+    describe("update name", () => {
+        afterEach(async () => {
+            await prisma.watchGroup.update({where: {id: watchgroup.id}, data: {name: "precreated wg"}})
+        })
+
+        test("admin updates name", async () => {
+            const newName = "new group name"
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}`)
+                .send({name: `    ${newName} `})
+            expect(res?.status).toBe(200)
+            const updatedWg = await prisma.watchGroup.findUnique({where: {id: watchgroup.id}})
+            expect(updatedWg?.name).toBe(newName)
+        })
+
+        describe("unauth checks", () => {
+            let members: TestUser[]
+            beforeAll(async () => {
+                members = users.slice(1,3)
+                await prisma.watchGroupUser.createMany({
+                    data: members.map((m, i) => {
+                        return {
+                            watchGroupId: watchgroup.id,
+                            userId: m.details.id,
+                            accepted: i == 0 ? true : false
+                        } satisfies WatchGroupUserCreateManyInput
+                    })
+                })
+            })
+
+            afterAll(async () => {
+                await prisma.watchGroupUser.deleteMany({
+                    where: {
+                        watchGroupId: watchgroup.id,
+                        userId: {in: members.map(m => m.details.id)}
+                    }
+                })
+            })
+
+            test("member updates name", async () => {
+                const res = await members[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}`).send({name: "sheesh"})
+                expect(res?.status).toBe(403)
+            })
+
+            test("non-member updates name", async () => {
+                const res = await members[1]?.agent.put(`/v1/watchgroups/${watchgroup.id}`).send({name: "sheesh"})
+                expect(res?.status).toBe(403)
+            })
+        })
     })
 
     describe("read watch group list", () => {

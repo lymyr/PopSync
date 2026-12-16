@@ -2,7 +2,7 @@ import { Router } from "express";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import WatchgroupValidation from "../../middleware/validation/WatchgroupValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroupMovieDetails, getWatchGroups, getWatchGroupSeriesDetails, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup } from "../controllers/watchgroupController.ts";
+import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroupMovieDetails, getWatchGroups, getWatchGroupSeriesDetails, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup, updateGroupName } from "../controllers/watchgroupController.ts";
 import handlePrismaError from "../../middleware/errorHandlers/handlePrismaError.ts";
 import { param, query } from "express-validator";
 
@@ -97,6 +97,13 @@ watchgroupRouter.delete("/:id",
     WatchgroupValidation.id(),
     throwerHelper,
     leaveWatchgroup
+)
+
+watchgroupRouter.put("/:id",
+    WatchgroupValidation.isAdmin,
+    WatchgroupValidation.name,
+    throwerHelper,
+    updateGroupName
 )
 
 watchgroupRouter.delete("/:id/users/:userId",

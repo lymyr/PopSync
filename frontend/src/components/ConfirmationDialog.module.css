@@ -1,0 +1,13 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    padding: var(--inline-space);
+    padding-top: 0;
+    gap: 16px;
+}
+
+.btnContainer {
+    display: flex;
+    gap: 8px;
+    justify-content: right;
+}
