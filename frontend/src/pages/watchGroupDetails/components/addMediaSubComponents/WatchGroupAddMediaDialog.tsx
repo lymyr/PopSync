@@ -70,7 +70,7 @@ export default function WatchGroupAddMediaDialog({ref}: Props) {
             setState({loading: false, error: null})
             return 
         }
-        setState({loading: false, error: res.error})
+        setState({loading: false, error: res.error.message})
     }
 
     return (
