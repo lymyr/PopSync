@@ -28,12 +28,14 @@ beforeAll(async () => {
             name: `boliad's series`,
             originalName: `"quoted" ${i}" original series`,
             overview: `series ${i} overview`,
-            posterPath: "",
-            backdropPath: "",
+            posterPath: null,
+            backdropPath: null,
             firstAirDate: "",
+            lastAirDate: null,
             voteAverage: 5.67,
             status: "",
-            seasons: ""
+            seasons: "",
+            inProduction: false
         })
 
         moviesArr.push({
@@ -41,11 +43,12 @@ beforeAll(async () => {
             title: `bread's movie`,
             originalTitle: `quotes "all day" ${i} original`,
             overview: `movie ${i} overview`,
-            posterPath: "",
-            backdropPath: "",
+            posterPath: null,
+            backdropPath: null,
             releaseDate: "",
             voteAverage: 6.7,
-            runtime: 0
+            runtime: 0,
+            status: ""
         })
     }
 

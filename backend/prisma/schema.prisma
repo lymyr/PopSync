@@ -121,10 +121,11 @@ model Movie {
   title         String
   originalTitle String  @map("original_title")
   overview      String
-  posterPath    String  @map("poster_path")
-  backdropPath  String  @map("backdrop_path")
-  releaseDate   String  @map("release_date")
-  voteAverage   Decimal @map("vote_average") @db.Decimal(4, 3)
+  posterPath    String? @map("poster_path")
+  backdropPath  String? @map("backdrop_path")
+  releaseDate   String  @map("release_date") // tmdb sends empty string for null
+  voteAverage   Decimal @map("vote_average") @db.Decimal(6, 4)
+  status        String
   runtime       Int
 
   reviews    Review[]
@@ -139,10 +140,12 @@ model Series {
   name         String
   originalName String  @map("original_name")
   overview     String
-  posterPath   String  @map("poster_path")
-  backdropPath String  @map("backdrop_path")
-  firstAirDate String  @map("first_air_date")
-  voteAverage  Decimal @map("vote_average") @db.Decimal(4, 3)
+  posterPath   String? @map("poster_path")
+  backdropPath String? @map("backdrop_path")
+  firstAirDate String  @map("first_air_date") // tmdb sends empty string for null
+  lastAirDate  String? @map("last_air_date")
+  inProduction Boolean @map("in_production")
+  voteAverage  Decimal @map("vote_average") @db.Decimal(6, 4)
   status       String
   seasons      Json    @db.JsonB
 

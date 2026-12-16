@@ -28,7 +28,9 @@ beforeAll(async () => {
             firstAirDate: "",
             voteAverage: 5.67,
             status: "",
-            seasons: ""
+            seasons: "",
+            lastAirDate: null,
+            inProduction: false
         })
 
         moviesArr.push({
@@ -40,7 +42,8 @@ beforeAll(async () => {
             backdropPath: "",
             releaseDate: "",
             voteAverage: 6.7,
-            runtime: 0
+            runtime: 0,
+            status: ""
         })
     }
     const [movies, series] = await Promise.all([

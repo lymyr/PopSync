@@ -28,15 +28,17 @@ beforeAll(async () => {
     for (let i = 0; i < 25; i++) {
         seriesArr.push({
             id: i,
-            name: `series ${999-i}`,
-            originalName: `series ${999-i} original`,
-            overview: `series ${999-i} overview`,
+            name: `series ${999 - i}`,
+            originalName: `series ${999 - i} original`,
+            overview: `series ${999 - i} overview`,
             posterPath: "",
             backdropPath: "",
             firstAirDate: "",
             voteAverage: 5.67,
             status: "",
-            seasons: ""
+            seasons: "",
+            lastAirDate: null,
+            inProduction: false
         })
 
         moviesArr.push({
@@ -48,7 +50,8 @@ beforeAll(async () => {
             backdropPath: "",
             releaseDate: "",
             voteAverage: 6.7,
-            runtime: 0
+            runtime: 0,
+            status: ""
         })
     }
 
@@ -755,7 +758,8 @@ describe("watchgroup read and updates", () => {
                             backdropPath: TmdbMockPayloads.movieDetails.backdrop_path, 
                             releaseDate: TmdbMockPayloads.movieDetails.release_date, 
                             voteAverage: TmdbMockPayloads.movieDetails.vote_average, 
-                            runtime: TmdbMockPayloads.movieDetails.runtime 
+                            runtime: TmdbMockPayloads.movieDetails.runtime,
+                            status: TmdbMockPayloads.movieDetails.status
                         } 
                     }),
                     prisma.series.create({
@@ -769,7 +773,8 @@ describe("watchgroup read and updates", () => {
                             firstAirDate: TmdbMockPayloads.seriesDetails.first_air_date, 
                             voteAverage: TmdbMockPayloads.seriesDetails.vote_average, 
                             status: TmdbMockPayloads.seriesDetails.status, 
-                            seasons: TmdbMockPayloads.seriesDetails.seasons
+                            seasons: TmdbMockPayloads.seriesDetails.seasons,
+                            inProduction: TmdbMockPayloads.seriesDetails.in_production
                         } 
                     })
                 ])
