@@ -6,7 +6,7 @@ import authFetch from "../../features/auth/utils/authFetch";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import SectionText from "../../components/SectionText";
 import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
-import WatchGroupAddMediaDialog from "./components/addMediaSubComponents/WatchGroupAddMediaDialog";
+import WatchGroupAddMediaDialog from "./components/WatchGroupAddMediaDialog";
 
 interface ValidationErrors {
     validationErrors?: {id: {msg: string }}
@@ -67,35 +67,32 @@ export default function WatchGroupDetails() {
     }, [params.id, setUser])
 
     return (
-        <>  
-            <HeaderSection title={wg === null ? "Watch Group" : wg.name}>
-                {
-                    state.error ?
-                        <SectionText text={state.error} /> :
-                    state.loading ?
-                        <SectionText text="Loading..." /> :
-                        <div> 
-                            { wg?.isAdmin && 
-                                <>
-                                <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
-                                <WatchGroupAddMediaDialog ref={editRef}/>
-                                </>
-                            }
-                            <button onClick={() => {
-                                setHasClickedSettings(true)
-                                settingsRef.current?.showModal()
-                            }}>
-                                Settings
-                            </button>
-                            <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg} setWatchGroup={setWg}/>
-                        </div>
-                }
+        // todo: update to not use HeaderSection so it would be possible to put buttons beside headerText
+        <HeaderSection title={wg === null ? "Watch Group" : wg.name}>
+            {
+                state.error ?
+                    <SectionText text={state.error} /> :
+                    <div> 
+                        { wg?.isAdmin && 
+                            <>
+                            <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
+                            <WatchGroupAddMediaDialog ref={editRef}/>
+                            </>
+                        }
+                        <button onClick={() => {
+                            setHasClickedSettings(true)
+                            settingsRef.current?.showModal()
+                        }}>
+                            Settings
+                        </button>
+                        <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg} setWatchGroup={setWg}/>
+                    </div>
+            }
 
-                {/* loads always so it fetches media-list immediately instead of waiting for wg var to be not null */}
-                
+            {/* loads always so it fetches media-list immediately instead of waiting for wg var to be not null */}
+            
 
-            </HeaderSection>
-        </>
+        </HeaderSection>
         
     )
 }

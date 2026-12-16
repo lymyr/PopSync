@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { TmdbMovieSearch } from "../../../types/tmdb/Movies";
-import type { TmdbSeriesSearch } from "../../../types/tmdb/Series";
+import type { TmdbMovieSearch } from "../../../../types/tmdb/Movies";
+import type { TmdbSeriesSearch } from "../../../../types/tmdb/Series";
 import styles from "./WatchGroupMediaItem.module.css"
-import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import useContextUser from "../../../features/auth/hooks/useContextUser";
-import authFetch from "../../../features/auth/utils/authFetch";
+import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
+import useContextUser from "../../../../features/auth/hooks/useContextUser";
+import authFetch from "../../../../features/auth/utils/authFetch";
 import { useParams } from "react-router";
 
 interface Props {

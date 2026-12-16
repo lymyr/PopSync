@@ -1,13 +1,14 @@
 import { useState, type ChangeEvent } from "react";
-import Dialog from "../../../../components/Dialog";
-import SearchBar, { type SearchData } from "../../../../components/SearchBar";
-import handleFetchMedia from "../../../../features/tmdb/handlers/handleFetchMedia";
-import useContextUser from "../../../../features/auth/hooks/useContextUser";
-import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
-import type { TmdbMovieSearch } from "../../../../types/tmdb/Movies";
-import type { TmdbSeriesSearch } from "../../../../types/tmdb/Series";
-import WatchGroupMediaItem from "../WatchGroupMediaItem";
 import styles from "./WatchGroupAddMediaDialog.module.css"
+import type { SearchData } from "../../../components/SearchBar";
+import type { TmdbMovieSearch } from "../../../types/tmdb/Movies";
+import type { TmdbSeriesSearch } from "../../../types/tmdb/Series";
+import useContextUser from "../../../features/auth/hooks/useContextUser";
+import type { LoadingErrorState } from "../../../types/LoadingErrorState";
+import handleFetchMedia from "../../../features/tmdb/handlers/handleFetchMedia";
+import Dialog from "../../../components/Dialog";
+import SearchBar from "../../../components/SearchBar";
+import WatchGroupMediaItem from "./addMediaSubComponents/WatchGroupMediaItem";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
