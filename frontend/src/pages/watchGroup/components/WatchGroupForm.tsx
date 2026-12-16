@@ -1,7 +1,7 @@
 import { useContext, useState } from "react"
 import styles from "./WatchGroupForm.module.css"
 import type { User } from "../../../features/auth/contexts/UserContext"
-import { Outlet } from "react-router"
+import { Outlet, useNavigate } from "react-router"
 import handleCreateOrInviteWatchGroup from "../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup"
 import removeNullType from "../../../features/generic/utils/removeNullType"
 import UserContext from "../../../features/auth/contexts/UserContext"
@@ -19,6 +19,7 @@ export default function WatchGroupForm() {
     })
     const {setUser} = removeNullType(useContext(UserContext))
     const {watchGroups, setWatchGroups} = useContextWatchGroupList()
+    const nav = useNavigate()
 
     function resetForm() {
         setGroupName("")
@@ -64,7 +65,7 @@ export default function WatchGroupForm() {
 
                 <InvitedUsersSection 
                     disableButtons={state.loading} 
-                    dialogNavLink="/watch-groups/invite" // match with routes.tsx
+                    inviteBtnOnClick={() => nav("/watch-groups/invite")}
                 />
                 
                 { state.error && <p className="error-text">{state.error}</p> }

@@ -3,17 +3,19 @@ import type { TmdbMovieSearch } from "../../../types/tmdb/Movies";
 import type { TmdbSeriesSearch } from "../../../types/tmdb/Series";
 import styles from "./WatchGroupMediaItem.module.css"
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";
-import useContextWatchGroupDetails from "../../../features/watchGroup/hooks/useContextWatchGroupDetails";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
 import authFetch from "../../../features/auth/utils/authFetch";
+import { useParams } from "react-router";
 
 interface Props {
     data: TmdbMovieSearch | TmdbSeriesSearch
 }
 
 export default function WatchGroupMediaItem({data}: Props) {
-    const {watchGroup} = useContextWatchGroupDetails()
     const {setUser} = useContextUser()
+    const params = useParams()
+    if (params.id === undefined)
+        throw new Error("params.id is undefined")
     
     const [state, setState] = useState<LoadingErrorState>({
         loading: false,
@@ -25,7 +27,7 @@ export default function WatchGroupMediaItem({data}: Props) {
     async function handleAddToWatchGroup() {
         setState({loading: true, error: null})
         const type = "name" in data ? "series" : "movies"
-        const res = await authFetch(`/v1/watchgroups/${watchGroup.id}/${type}`, setUser, {method: "post"}, JSON.stringify({id: data.id}))
+        const res = await authFetch(`/v1/watchgroups/${params.id}/${type}`, setUser, {method: "post"}, JSON.stringify({id: data.id}))
         if (!res.ok) {
             if (res.headers.get("content-type")?.includes("application/json")) {
                 const json = await res.json() as {code?: string}

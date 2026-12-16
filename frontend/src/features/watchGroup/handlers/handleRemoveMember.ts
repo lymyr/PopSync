@@ -8,7 +8,7 @@ export default async function handleRemoveMember(
     setUser: React.Dispatch<React.SetStateAction<User | null>>
 ) {
     try {
-        const res = await authFetch(`/v1/watchgroups/${watchGroupId}/${userId}`, setUser, {method: "delete"})
+        const res = await authFetch(`/v1/watchgroups/${watchGroupId}/users/${userId}`, setUser, {method: "delete"})
         if (!res.ok)
             throw new Error("Something went wrong")
         return {success: true}

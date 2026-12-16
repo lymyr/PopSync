@@ -16,10 +16,15 @@ interface State extends LoadingErrorState {
     lastId: null | number;
 }
 
-export default function InviteUsersDialog() {
+interface OpenState {
+    open: boolean;
+    setOpen: React.Dispatch<React.SetStateAction<boolean>>
+}
+
+export default function InviteUsersDialog({openState}: {openState?: OpenState}) {
     const {setUser} = removeNullType(useContext(UserContext))
     const {selectedUsers, setSelectedUsers} = useContextSelectedUsers()
-    const prevPageLink = removeNullType(useContext(PreviousPageContext))
+    const prevPageLink = useContext(PreviousPageContext)
     const urlSearchParamsContext = useContext(UrlSearchParamsContext)
 
     const dialogRef = useRef<HTMLDialogElement>(null)
@@ -91,14 +96,18 @@ export default function InviteUsersDialog() {
     }, [inputValue])
 
     useEffect(() => {
-        function handleClose() { nav(prevPageLink) }
-
+        function handleClose() { 
+            if (prevPageLink)
+                nav(prevPageLink) 
+            else if (openState)
+                openState.setOpen(false)
+        }
         const dRef = dialogRef.current
-        dRef?.showModal()
+        if (openState === undefined || openState.open)
+            dRef?.showModal()
         dRef?.addEventListener("close", handleClose)
-
         return () => dRef?.removeEventListener("close", handleClose)
-    }, [prevPageLink, nav])
+    }, [prevPageLink, nav, openState])
 
     return (
         <Dialog 

@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import Dialog from "../../../../components/Dialog";
 import InvitedUsersSection from "../../../../components/watchGroup/InvitedUsersSection";
 import SelectedUsersContext from "../../../../features/watchGroup/contexts/SelectedUsersContext";
-import useContextWatchGroupDetails from "../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
-import PreviousPageContext from "../../../../features/generic/contexts/PreviousPageContext";
-import { Outlet } from "react-router";
+import { useParams } from "react-router";
 import type { User } from "../../../../features/auth/contexts/UserContext";
 import styles from "./WatchGroupInviteDialog.module.css"
 import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
@@ -12,6 +10,7 @@ import useContextUser from "../../../../features/auth/hooks/useContextUser";
 import handleCreateOrInviteWatchGroup from "../../../../features/watchGroup/handlers/handleCreateOrInviteWatchGroup";
 import useContextMembers from "../../../../features/watchGroup/hooks/useContextMembers";
 import UrlSearchParamsContext from "../../../../features/generic/contexts/UrlSearchParamsContext";
+import InviteUsersDialog from "../../../../components/watchGroup/InviteUsersDialog";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
@@ -19,13 +18,16 @@ interface Props {
 
 export default function WatchGroupInviteDialog({ref} : Props) {
     const {setUser} = useContextUser()
-    const {watchGroup} = useContextWatchGroupDetails()
+    const params = useParams()
+    if (params.id === undefined)
+        throw new Error("params.id is undefined")
     const {members, setMembers} = useContextMembers()
     const [selectedUsers, setSelectedUsers] = useState<Omit<User, "description">[]>([])
     const [state, setState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
+    const [inviteDialogIsOpen, setInviteDialogIsOpen] = useState(false)
     
     useEffect(() => {
         function onClose() {
@@ -38,8 +40,10 @@ export default function WatchGroupInviteDialog({ref} : Props) {
 
     async function handleInvite() {
         setState({loading: true, error: null})
+        if (params.id === undefined)
+            throw new Error("params.id is undefined")
         try {
-            const res = await handleCreateOrInviteWatchGroup(selectedUsers, setUser, {type: "invite", watchGroupId: watchGroup.id})
+            const res = await handleCreateOrInviteWatchGroup(selectedUsers, setUser, {type: "invite", watchGroupId: params.id})
             if ("id" in res) // returns count only if type = create which never happens here
                 return
             else if (res !== undefined && "count" in res) {
@@ -73,10 +77,8 @@ export default function WatchGroupInviteDialog({ref} : Props) {
     
     return (
         <SelectedUsersContext value={{selectedUsers, setSelectedUsers}}>
-            <UrlSearchParamsContext value={new URLSearchParams({watchGroupFilter: watchGroup.id.toString()})}>
-                <PreviousPageContext value={`/watch-groups/${watchGroup.id}`}>
-                    <Outlet /> {/* InviteUsersDialog.tsx */}
-                </PreviousPageContext>
+            <UrlSearchParamsContext value={new URLSearchParams({watchGroupFilter: params.id.toString()})}>
+                <InviteUsersDialog openState={{open: inviteDialogIsOpen, setOpen: setInviteDialogIsOpen}}/>
             </UrlSearchParamsContext>
 
             <Dialog headerText="Send Invites" ref={ref} disableClose={state.loading}>
@@ -87,10 +89,7 @@ export default function WatchGroupInviteDialog({ref} : Props) {
                         handleInvite()
                     }}
                 >
-                    <InvitedUsersSection
-                        disableButtons={state.loading}
-                        dialogNavLink={`/watch-groups/${watchGroup.id}/invite`}
-                    />
+                    <InvitedUsersSection disableButtons={state.loading} inviteBtnOnClick={() => setInviteDialogIsOpen(true)}/>
                     {state.error && <p className="error-text">{state.error}</p>}
                     <button 
                         className="actionBtn"

@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import Dialog from "../../../components/Dialog";
-import useContextWatchGroupDetails from "../../../features/watchGroup/hooks/useContextWatchGroupDetails";
 import styles from "./WatchGroupSettingsDialog.module.css"
 import type { LoadingErrorState } from "../../../types/LoadingErrorState";
 import authFetch from "../../../features/auth/utils/authFetch";
 import useContextUser from "../../../features/auth/hooks/useContextUser";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 import EditMemberDialog from "./settingsSubComponents/EditMemberDialog";
 import MemberContext from "../../../features/watchGroup/contexts/MemberContext";
 import MembersContext from "../../../features/watchGroup/contexts/MembersContext";
 import WatchGroupInviteDialog from "./settingsSubComponents/WatchGroupInviteDialog";
 import type { Member } from "../../../types/watchGroup/Member";
 import WatchGroupUninviteDialog from "./settingsSubComponents/WatchGroupUninviteDialog";
+import type { WatchGroupDetailsType } from "../WatchGroupDetails";
 
 interface Response {
     data: Member[]
@@ -20,18 +20,19 @@ interface Response {
 interface Props {
     hasClicked: boolean;
     ref: React.RefObject<HTMLDialogElement | null>
+    watchGroup: WatchGroupDetailsType | null
 }
 
 // NOTE: will not make this compatible with previous page for now since
 // useContextWatchGroupDetails() will throw an error
 // todo: add close functionality if previous page button was pressed 
-export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
+export default function WatchGroupSettingsDialog({ref, hasClicked, watchGroup}: Props) {
     const {user, setUser} = useContextUser()
-    const {watchGroup} = useContextWatchGroupDetails()
     const [state, setState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
+    const params = useParams()
     const [members, setMembers] = useState<Response["data"]>([])
     const [pickedUser, setPickedUser] = useState<Member | null>(null)
     const editRef = useRef<HTMLDialogElement | null>(null)
@@ -44,7 +45,7 @@ export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
             (async () => {
                 try {
                     setState({loading: true, error: null});
-                    const res = await authFetch(`/v1/watchgroups/${watchGroup.id}/users`, setUser)
+                    const res = await authFetch(`/v1/watchgroups/${params.id}/users`, setUser)
                     if (!res.ok)
                         throw new Error("Something went wrong")
                     const json = await res.json() as Response
@@ -60,7 +61,7 @@ export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
             })();
         }
         return () => controller.abort()
-    }, [setUser, user?.id, watchGroup.id, hasClicked])
+    }, [setUser, user?.id, hasClicked, params.id])
 
     return (
         <>
@@ -76,13 +77,20 @@ export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
         <Dialog headerText="Watch Group Settings" ref={ref}>
             <div className={styles.container}>
                 <div className={styles.headerContainer}>
-                    <h3 id="watch-group-name">{watchGroup.name}</h3>
-                    { watchGroup.isAdmin && <button aria-labelledby="watch-group-name">Edit</button> }
+                    {   watchGroup == null ?
+                            <p className="info-text">Loading...</p> :
+                            <>
+                                <h3 id="watch-group-name">{watchGroup.name}</h3>
+                                { watchGroup.isAdmin && 
+                                    <button aria-labelledby="watch-group-name">Edit</button> 
+                                }
+                            </>
+                    }
                 </div>
                 <section>
                     <div className={styles.memberHeaderContainer}>
                         <h3>Members</h3>
-                        { watchGroup.isAdmin &&
+                        { watchGroup?.isAdmin &&
                             <button 
                                 aria-label="Invite Members"
                                 onClick={() => inviteRef.current?.showModal()}
@@ -110,9 +118,9 @@ export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
                                     </div>
                                     {
                                         u.accepted &&
-                                         watchGroup.isAdmin && 
-                                         u.id != user?.id && 
-                                         !u.isAdmin &&
+                                        watchGroup?.isAdmin && 
+                                        u.id != user?.id && 
+                                        !u.isAdmin &&
                                             <button
                                                 onClick={() => {
                                                     setPickedUser(u);
@@ -125,13 +133,13 @@ export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
                                     {
                                         !u.accepted &&
                                             <button 
-                                                disabled={!watchGroup.isAdmin}
+                                                disabled={watchGroup == null || !watchGroup.isAdmin}
                                                 onClick={() => {
                                                     setPickedUser(u)
                                                     uninviteRef.current?.showModal()
                                                 }}
                                             >
-                                                { watchGroup.isAdmin ?
+                                                { watchGroup?.isAdmin ?
                                                     "Cancel Invite" :
                                                     "Pending"
                                                 }

@@ -28,7 +28,7 @@ type Purpose =
     } |
     {
         type: "invite"
-        watchGroupId: number
+        watchGroupId: number | string
     }
 
 export default async function handleCreateOrInviteWatchGroup(

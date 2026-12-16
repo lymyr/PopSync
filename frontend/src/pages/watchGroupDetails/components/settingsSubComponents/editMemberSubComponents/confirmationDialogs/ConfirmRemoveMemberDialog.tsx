@@ -2,18 +2,18 @@ import { useEffect, useState, type RefObject } from "react";
 import styles from "./ConfirmRemoveMemberDialog.module.css"
 import type { LoadingErrorState } from "../../../../../../types/LoadingErrorState";
 import Dialog from "../../../../../../components/Dialog";
-import useContextWatchGroupDetails from "../../../../../../features/watchGroup/hooks/useContextWatchGroupDetails";
 import useContextUser from "../../../../../../features/auth/hooks/useContextUser";
 import useContextMembers from "../../../../../../features/watchGroup/hooks/useContextMembers";
 import useContextMember from "../../../../../../features/watchGroup/hooks/useContextMember";
 import handleRemoveMember from "../../../../../../features/watchGroup/handlers/handleRemoveMember";
+import { useParams } from "react-router";
 
 interface Props {
     ref: RefObject<HTMLDialogElement | null>;
     parentRef: RefObject<HTMLDialogElement | null>;
 }
 export default function ConfirmRemoveMemberDialog({ref, parentRef} : Props) {
-    const {watchGroup} = useContextWatchGroupDetails()
+    const params = useParams()
     const {members, setMembers} = useContextMembers()
     const {member} = useContextMember()
     const {setUser} = useContextUser()
@@ -39,7 +39,9 @@ export default function ConfirmRemoveMemberDialog({ref, parentRef} : Props) {
         try {
             if (member == null)
                 throw new Error("Member is undefined")
-            const res = await handleRemoveMember(watchGroup.id, member.id, setUser)
+            if (params.id === undefined)
+                throw new Error("params.id is undefined")
+            const res = await handleRemoveMember(params.id, member.id, setUser)
             if ("error" in res)
                 throw new Error(res.error)
             setMembers(members.filter((m) => m.id != member?.id))

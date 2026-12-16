@@ -1,14 +1,14 @@
-import { useNavigate } from "react-router";
 import useContextSelectedUsers from "../../features/watchGroup/hooks/useContextSelectedUsers"
 import styles from "./InvitedUsersSection.module.css"
+import type { MouseEventHandler } from "react";
+
 interface Props {
     disableButtons: boolean
-    dialogNavLink: string
+    inviteBtnOnClick: MouseEventHandler<HTMLButtonElement>
 }
 
-export default function InvitedUsersSection({disableButtons, dialogNavLink}: Props) {
+export default function InvitedUsersSection({disableButtons, inviteBtnOnClick}: Props) {
     const {selectedUsers, setSelectedUsers} = useContextSelectedUsers();
-    const nav = useNavigate()
 
     return (
         <section className={styles.container}>
@@ -17,7 +17,7 @@ export default function InvitedUsersSection({disableButtons, dialogNavLink}: Pro
                 <button
                     type="button"
                     disabled={disableButtons}
-                    onClick={() => nav(dialogNavLink)}
+                    onClick={inviteBtnOnClick}
                 >
                     Invite Users
                 </button>

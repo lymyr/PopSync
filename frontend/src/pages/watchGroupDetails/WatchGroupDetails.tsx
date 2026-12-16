@@ -5,13 +5,17 @@ import useContextUser from "../../features/auth/hooks/useContextUser";
 import authFetch from "../../features/auth/utils/authFetch";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import SectionText from "../../components/SectionText";
-import type { WatchGroupDetailsContextType } from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
-import WatchGroupDetailsContext from "../../features/watchGroup/contexts/WatchGroupDetailsContext";
 import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
 import WatchGroupAddMediaDialog from "./components/addMediaSubComponents/WatchGroupAddMediaDialog";
 
 interface ValidationErrors {
     validationErrors?: {id: {msg: string }}
+}
+
+export interface WatchGroupDetailsType {
+    id: number;
+    name: string;
+    isAdmin: boolean;
 }
 
 export default function WatchGroupDetails() {
@@ -23,7 +27,7 @@ export default function WatchGroupDetails() {
         loading: false,
         error: null
     })
-    const [wg, setWg] = useState<WatchGroupDetailsContextType | null>(null)
+    const [wg, setWg] = useState<WatchGroupDetailsType | null>(null)
     const settingsRef = useRef<HTMLDialogElement | null>(null)
     const [hasClickedSettings, setHasClickedSettings] = useState(false) // because there is no "show" eventListener :(
     const editRef = useRef<HTMLDialogElement>(null)
@@ -44,7 +48,7 @@ export default function WatchGroupDetails() {
                     throw new Error("something went wrong")
                 }
                     
-                const json = await res.json() as {data: WatchGroupDetailsContextType}
+                const json = await res.json() as {data: WatchGroupDetailsType}
                 if (json.data == null)
                     throw new Error("Watch Group not found")
                 setWg(json.data)
@@ -70,30 +74,27 @@ export default function WatchGroupDetails() {
                         <SectionText text={state.error} /> :
                     state.loading ?
                         <SectionText text="Loading..." /> :
-                    <>
-                        { wg &&
-                            <WatchGroupDetailsContext value={{watchGroup: wg, setWatchGroup: setWg}}>
-                                <div> 
-                                    { wg.isAdmin && 
-                                        <>
-                                        <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
-                                        <WatchGroupAddMediaDialog ref={editRef}/>
-                                        </>
-                                    }
-                                    <button onClick={() => {
-                                        setHasClickedSettings(true)
-                                        settingsRef.current?.showModal()
-                                    }}>
-                                        Settings
-                                    </button>
-                                    <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings}/>
-                                </div>
-                            </WatchGroupDetailsContext>
-                        }
-                    </>
+                        <div> 
+                            { wg?.isAdmin && 
+                                <>
+                                <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
+                                <WatchGroupAddMediaDialog ref={editRef}/>
+                                </>
+                            }
+                            <button onClick={() => {
+                                setHasClickedSettings(true)
+                                settingsRef.current?.showModal()
+                            }}>
+                                Settings
+                            </button>
+                            <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg}/>
+                        </div>
                 }
+
+                {/* loads always so it fetches media-list immediately instead of waiting for wg var to be not null */}
+                
+
             </HeaderSection>
-            
         </>
         
     )

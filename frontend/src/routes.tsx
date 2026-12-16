@@ -66,13 +66,7 @@ const routes: RouteObject[] = [
                     },
                     {
                         path: "/watch-groups/:id",
-                        element: <WatchGroupDetails />,
-                        children: [
-                            {
-                                path: "/watch-groups/:id/invite",
-                                element: <InviteUsersDialog />
-                            }
-                        ]
+                        element: <WatchGroupDetails />
                     },
                     {
                         path: "/search/:filter",
