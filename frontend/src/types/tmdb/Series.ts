@@ -1,4 +1,14 @@
 import type { WatchlistSeries } from "../watchlist/Watchlist";
+import type { MediaCommons } from "./MediaCommons";
+
+export interface Series extends MediaCommons {
+  name: string;
+  originalName: string;
+  firstAirDate: string;
+  seasons: Season[];
+  inProduction: boolean;
+  lastAirDate: string | null;
+}
 
 // chatGpt'd
 interface Season {
@@ -10,19 +20,6 @@ interface Season {
   poster_path: string | null;
   season_number: number;
   vote_average: number;
-}
-
-export interface Series {
-  id: number;
-  name: string;
-  originalName: string;
-  overview: string;
-  posterPath: string;
-  backdropPath: string;
-  firstAirDate: string;
-  voteAverage: number;
-  status: string;
-  seasons: Season[];
 }
 
 // note: different naming convention since this is straight from tmdb

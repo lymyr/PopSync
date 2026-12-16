@@ -1,14 +1,11 @@
 import type { WatchListMovie } from "../watchlist/Watchlist";
+import type { MediaCommons } from "./MediaCommons";
 
-export interface Movie {
-  id: number;
+export interface Movie extends MediaCommons {
   title: string;
   originalTitle: string;
-  overview: string;
-  posterPath: string;
-  backdropPath: string;
   releaseDate: string;
-  voteAverage: number | string;
+  voteAverage: string; 
   runtime: number;
 }
 
@@ -16,6 +13,7 @@ export interface Movie {
 // todo: normalize it in the future
 export interface MovieDetails {
   backdrop_path: string | null;
+  poster_path: string | null;
   budget: number;
   homepage: string | null;
   id: number;
@@ -25,7 +23,6 @@ export interface MovieDetails {
   original_title: string;
   overview: string;
   popularity: number;
-  poster_path: string | null;
   release_date: string;
   revenue: number;
   runtime: number;
