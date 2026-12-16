@@ -17,10 +17,15 @@ interface Response {
     data: Member[]
 }
 
+interface Props {
+    hasClicked: boolean;
+    ref: React.RefObject<HTMLDialogElement | null>
+}
+
 // NOTE: will not make this compatible with previous page for now since
 // useContextWatchGroupDetails() will throw an error
 // todo: add close functionality if previous page button was pressed 
-export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HTMLDialogElement | null>}) {
+export default function WatchGroupSettingsDialog({ref, hasClicked}: Props) {
     const {user, setUser} = useContextUser()
     const {watchGroup} = useContextWatchGroupDetails()
     const [state, setState] = useState<LoadingErrorState>({
@@ -32,30 +37,30 @@ export default function WatchGroupSettingsDialog({ref}: {ref: React.RefObject<HT
     const editRef = useRef<HTMLDialogElement | null>(null)
     const inviteRef = useRef<HTMLDialogElement | null>(null)
     const uninviteRef = useRef<HTMLDialogElement | null>(null)
-
     useEffect(() => {
         const controller = new AbortController();
-        (async () => {
-            try {
-                setState({loading: true, error: null});
-                const res = await authFetch(`/v1/watchgroups/${watchGroup.id}/users`, setUser)
-                if (!res.ok)
-                    throw new Error("Something went wrong")
-                const json = await res.json() as Response
-                setMembers(json.data.sort((a) => user?.id === a.id ? -1 : 1))
-                setState({loading: false, error: null})
-            }
-            catch(e) {
-                if (e instanceof Error && e.name != "AbortError")
-                    setState({loading: false, error: e.message})
-                else if (!(e instanceof Error))
-                    setState({loading: false, error: "Something went wrong"})
-            }
-        })();
-
+        // only fetches members if settings is opened
+        if (hasClicked) {
+            (async () => {
+                try {
+                    setState({loading: true, error: null});
+                    const res = await authFetch(`/v1/watchgroups/${watchGroup.id}/users`, setUser)
+                    if (!res.ok)
+                        throw new Error("Something went wrong")
+                    const json = await res.json() as Response
+                    setMembers(json.data.sort((a) => user?.id === a.id ? -1 : 1))
+                    setState({loading: false, error: null})
+                }
+                catch(e) {
+                    if (e instanceof Error && e.name != "AbortError")
+                        setState({loading: false, error: e.message})
+                    else if (!(e instanceof Error))
+                        setState({loading: false, error: "Something went wrong"})
+                }
+            })();
+        }
         return () => controller.abort()
-
-    }, [setUser, user?.id, watchGroup.id])
+    }, [setUser, user?.id, watchGroup.id, hasClicked])
 
     return (
         <>

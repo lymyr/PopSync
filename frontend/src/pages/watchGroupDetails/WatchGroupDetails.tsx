@@ -25,6 +25,7 @@ export default function WatchGroupDetails() {
     })
     const [wg, setWg] = useState<WatchGroupDetailsContextType | null>(null)
     const settingsRef = useRef<HTMLDialogElement | null>(null)
+    const [hasClickedSettings, setHasClickedSettings] = useState(false) // because there is no "show" eventListener :(
     const editRef = useRef<HTMLDialogElement>(null)
 
     useEffect(() => {
@@ -70,10 +71,6 @@ export default function WatchGroupDetails() {
                     state.loading ?
                         <SectionText text="Loading..." /> :
                     <>
-                    {/* 
-                        put everything under Settings and pops up and opens a dialog containing this instead.
-                        consider leave group option for non-admin users. 
-                    */}
                         { wg &&
                             <WatchGroupDetailsContext value={{watchGroup: wg, setWatchGroup: setWg}}>
                                 <div> 
@@ -83,8 +80,13 @@ export default function WatchGroupDetails() {
                                         <WatchGroupAddMediaDialog ref={editRef}/>
                                         </>
                                     }
-                                    <button onClick={() => settingsRef.current?.showModal()}>Settings</button>
-                                    <WatchGroupSettingsDialog ref={settingsRef}/>
+                                    <button onClick={() => {
+                                        setHasClickedSettings(true)
+                                        settingsRef.current?.showModal()
+                                    }}>
+                                        Settings
+                                    </button>
+                                    <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings}/>
                                 </div>
                             </WatchGroupDetailsContext>
                         }
