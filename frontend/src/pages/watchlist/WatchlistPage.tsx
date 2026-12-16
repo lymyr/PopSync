@@ -46,7 +46,6 @@ export default function WatchlistPage() {
     }
 
     function handleStatusChange(e: React.ChangeEvent<HTMLSelectElement>) {
-        resetList()
         if (isValidWatchStatus(e.target.value.toUpperCase()))
             setSearchParams((searchParams) => {
                 searchParams.set("status", e.target.value.toLowerCase())
@@ -64,7 +63,6 @@ export default function WatchlistPage() {
         clearTimeout(searchInputTimeoutId)
         setSearchInputTimeoutId(
             setTimeout(() => {
-                resetList()
                 if (searchInput.trim() != "")
                     setSearchParams((searchParams) => {
                         searchParams.set("search", searchInput)
@@ -95,26 +93,28 @@ export default function WatchlistPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [data])
 
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        resetList() // makes sure it clears media list every time URLSearchParams change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams])
+
+    const defaultSelectOpt = "All Statuses"
     return (
         <>
             <HeaderSection title={`watchlist`}>
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault()
-                        handleSearch(searchQueryInput, 0)
-                    }}
-                >
+                <form onSubmit={(e) => e.preventDefault()}>
                     <div>
                         <label htmlFor="status-filter">Status Filter</label>
                         <select 
                             id="status-filter"
                             onChange={handleStatusChange}
-                            defaultValue={(() => {
+                            value={(() => {
                                 const status = searchParams.get("status")
-                                return status && isValidWatchStatus(status.toUpperCase()) ? status.toUpperCase() : undefined
+                                return status && isValidWatchStatus(status.toUpperCase()) ? status.toUpperCase() : defaultSelectOpt
                             })()}
                         >
-                            <option>All Statuses</option>
+                            <option>{defaultSelectOpt}</option>
                             { watchStatuses.map(s => 
                                 <option key={s} value={s}>{formatWatchStatus(s)}</option>
                             )}
@@ -125,6 +125,7 @@ export default function WatchlistPage() {
                         <input 
                             id="search-watchlist"
                             onChange={(e) => handleSearch(e.target.value)}
+                            onSubmit={(e) => handleSearch(e.target.value, 0)}
                             value={searchQueryInput}
                         />
                     </div>
