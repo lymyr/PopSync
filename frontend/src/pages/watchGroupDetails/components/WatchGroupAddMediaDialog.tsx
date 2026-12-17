@@ -9,9 +9,12 @@ import handleFetchMedia from "../../../features/tmdb/handlers/handleFetchMedia";
 import Dialog from "../../../components/Dialog";
 import SearchBar from "../../../components/SearchBar";
 import WatchGroupMediaItem from "./addMediaSubComponents/WatchGroupMediaItem";
+import type { WatchGroupMovie, WatchGroupSeries } from "../../../types/watchGroup/WatchGroupMedia";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
+    wgMedia: (WatchGroupMovie | WatchGroupSeries)[];
+    setWgMedia: React.Dispatch<React.SetStateAction<(WatchGroupMovie | WatchGroupSeries)[]>>
 }
 
 interface ExcludedSearchData extends SearchData {
@@ -24,13 +27,11 @@ interface TmdbRes {
     data: TmdbMovieSearch[] | TmdbSeriesSearch[]
 }
 
-export default function WatchGroupAddMediaDialog({ref}: Props) {
+export default function WatchGroupAddMediaDialog({ref, wgMedia, setWgMedia}: Props) {
     const {setUser} = useContextUser()
 
-    const [state, setState] = useState<LoadingErrorState>({
-        loading: false,
-        error: null
-    })
+    const [state, setState] = useState<LoadingErrorState>({ loading: false, error: null })
+    const [innerLoading, setInnerLoading] = useState<boolean>(false)
     const [searchData, setSearchData] = useState<ExcludedSearchData>({
         search: "",
         filter: "movies",
@@ -99,7 +100,13 @@ export default function WatchGroupAddMediaDialog({ref}: Props) {
                             <ul className="list-reset">
                                 { tmdbRes.data.map((data) =>
                                     <li key={data.id}>
-                                        <WatchGroupMediaItem data={data} />
+                                        <WatchGroupMediaItem 
+                                            data={data} 
+                                            wgMedia={wgMedia} 
+                                            setWgMedia={setWgMedia}
+                                            loading={innerLoading}
+                                            setLoading={setInnerLoading}
+                                        />
                                     </li>
                                 )}
                             </ul>

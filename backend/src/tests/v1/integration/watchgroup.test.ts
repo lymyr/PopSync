@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { randomUserGen, testUserGen, type TestUser } from "../../utils/userGeneration.ts";
-import type { Movie, Series, User, WatchGroup, WatchGroupMovie, WatchGroupSeries, WatchStatus } from "../../../../generated/prisma/client.ts";
+import type { Movie, Series, User, WatchGroup, WatchStatus } from "../../../../generated/prisma/client.ts";
 import { type JsonValue, type UserCreateManyInput, type WatchGroupMovieCreateManyInput, type WatchGroupSeriesCreateManyInput, type WatchGroupUserCreateManyArgs, type WatchGroupUserCreateManyInput, type WatchListMovieCreateManyInput } from "../../../../generated/prisma/internal/prismaNamespace.ts";
 import { prisma } from "../../../lib/prisma.ts";
 import TmdbMockPayloads from "../../mocks/TmdbMockPayloads.ts";
@@ -1080,20 +1080,33 @@ describe("watchgroup read and updates", () => {
         describe("get watch group media-list", () => {
             const takeAmount = 20;
 
+            type WatchGroupSeriesRes = {
+                dateAdded: string;
+                dateUpdated: string;
+                status: WatchStatus
+                series: Omit<Series, "seasons" | "overview">
+            }
+            type WatchGroupMovieRes = {
+                dateAdded: string;
+                dateUpdated: string;
+                status: WatchStatus
+                movie: Omit<Movie, "overview">
+            }
+
             test("returns paginated view ordered by date updated", async () => {
                 const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list`)
                 expect(res?.status).toBe(200)
                 expect(res?.body.data.watchGroupSeries.length).toBe(takeAmount)
                 expect(res?.body.data.watchGroupMovies.length).toBe(takeAmount)
-                expect(res?.body.data.watchGroupSeries[0].seriesId).toBe(series[5]?.id) // latest dateAdded with id sort
-                expect(res?.body.data.watchGroupMovies[0].movieId).toBe(movies[5]?.id)
+                expect(res?.body.data.watchGroupSeries[0].series.id).toBe(series[5]?.id) // latest dateAdded with id sort
+                expect(res?.body.data.watchGroupMovies[0].movie.id).toBe(movies[5]?.id)
 
-                const firstMovies = res?.body.data.watchGroupMovies.map((m: WatchGroupMovie) => m.movieId)
-                const firstSeries = res?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)
+                const firstMovies = res?.body.data.watchGroupMovies.map((m: WatchGroupMovieRes) => m.movie.id)
+                const firstSeries = res?.body.data.watchGroupSeries.map((s: WatchGroupSeriesRes) => s.series.id)
 
                 const params = new URLSearchParams()
-                params.append("lastMovieId", res?.body.data.watchGroupMovies.at(-1).movieId)
-                params.append("lastSeriesId", res?.body.data.watchGroupSeries.at(-1).seriesId)
+                params.append("lastMovieId", res?.body.data.watchGroupMovies.at(-1).movie.id)
+                params.append("lastSeriesId", res?.body.data.watchGroupSeries.at(-1).series.id)
 
                 // note: series and movie length is 25
                 // last 2 arent included (see beforeAll in this describe block)
@@ -1102,8 +1115,8 @@ describe("watchgroup read and updates", () => {
                 expect(paginatedRes?.body.data.watchGroupMovies.length).toBe(3)
                 expect(paginatedRes?.body.data.watchGroupSeries.length).toBe(3)
 
-                const secMovies = paginatedRes?.body.data.watchGroupMovies.map((m: WatchGroupMovie) => m.movieId)
-                const secSeries = paginatedRes?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)
+                const secMovies = paginatedRes?.body.data.watchGroupMovies.map((m: WatchGroupMovieRes) => m.movie.id)
+                const secSeries = paginatedRes?.body.data.watchGroupSeries.map((s: WatchGroupSeriesRes) => s.series.id)
 
                 const wgMovies = await prisma.watchGroupMovie.findMany({ orderBy: [
                     {dateUpdated: "desc"},
@@ -1125,7 +1138,7 @@ describe("watchgroup read and updates", () => {
                 const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
                 expect(res?.body.data.watchGroupSeries.length).toBe(10)
                 expect(res?.body.data.watchGroupMovies.length).toBe(0)
-                expect(res?.body.data.watchGroupSeries.map((s: WatchGroupSeries) => s.seriesId)).toEqual(expect.arrayContaining(series.slice(0, 10).map(s => s.id)))
+                expect(res?.body.data.watchGroupSeries.map((s: WatchGroupSeriesRes) => s.series.id)).toEqual(expect.arrayContaining(series.slice(0, 10).map(s => s.id)))
             })
 
             test("filters by watch status", async () => {
@@ -1136,7 +1149,7 @@ describe("watchgroup read and updates", () => {
                 const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
                 expect(res?.body.data.watchGroupSeries.length).toBe(1)
                 expect(res?.body.data.watchGroupMovies.length).toBe(0)
-                expect(res?.body.data.watchGroupSeries[0].seriesId).toBe(series[0]?.id)
+                expect(res?.body.data.watchGroupSeries[0].series.id).toBe(series[0]?.id)
 
                 search.set("watchStatus", "in_progress")
                 const res2 = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
@@ -1153,12 +1166,12 @@ describe("watchgroup read and updates", () => {
                 const resMovies = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/movies`)
                 expect(resMovies?.status).toBe(200)
                 expect(resMovies?.body.data).toEqual(expect.any(Array))
-                expect(resMovies?.body.data[0].movieId).toBe(movies[5]?.id) // latest dateAdded with id sort
+                expect(resMovies?.body.data[0].movie.id).toBe(movies[5]?.id) // latest dateAdded with id sort
 
                 const resSeries = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list/series`)
                 expect(resSeries?.status).toBe(200)
                 expect(resSeries?.body.data).toEqual(expect.any(Array))
-                expect(resSeries?.body.data[0].seriesId).toBe(series[5]?.id) // latest dateAdded with id sort
+                expect(resSeries?.body.data[0].series.id).toBe(series[5]?.id) // latest dateAdded with id sort
             })
         })
 

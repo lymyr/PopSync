@@ -7,6 +7,8 @@ import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import SectionText from "../../components/SectionText";
 import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
 import WatchGroupAddMediaDialog from "./components/WatchGroupAddMediaDialog";
+import WatchGroupMediaList from "./components/WatchGroupMediaList";
+import type { WatchGroupMovie, WatchGroupSeries } from "../../types/watchGroup/WatchGroupMedia";
 
 interface ValidationErrors {
     validationErrors?: {id: {msg: string }}
@@ -28,6 +30,7 @@ export default function WatchGroupDetails() {
         error: null
     })
     const [wg, setWg] = useState<WatchGroupDetailsType | null>(null)
+    const [wgMedia, setWgMedia] = useState<(WatchGroupMovie | WatchGroupSeries)[]>([])
     const settingsRef = useRef<HTMLDialogElement | null>(null)
     const [hasClickedSettings, setHasClickedSettings] = useState(false) // because there is no "show" eventListener :(
     const editRef = useRef<HTMLDialogElement>(null)
@@ -76,7 +79,11 @@ export default function WatchGroupDetails() {
                         { wg?.isAdmin && 
                             <>
                             <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
-                            <WatchGroupAddMediaDialog ref={editRef}/>
+                            <WatchGroupAddMediaDialog 
+                                ref={editRef}
+                                wgMedia={wgMedia}
+                                setWgMedia={setWgMedia}
+                            />
                             </>
                         }
                         <button onClick={() => {
@@ -90,7 +97,7 @@ export default function WatchGroupDetails() {
             }
 
             {/* loads always so it fetches media-list immediately instead of waiting for wg var to be not null */}
-            
+            <WatchGroupMediaList wgMedia={wgMedia} setWgMedia={setWgMedia}/>
 
         </HeaderSection>
         

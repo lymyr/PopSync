@@ -15,8 +15,14 @@ export const baseWatchGroupMovieQuery = {
                 backdropPath: true,
                 releaseDate: true,
                 voteAverage: true,
+                runtime: true,
+                status: true,
             }
         }
+    },
+    omit: {
+        watchGroupId: true,
+        movieId: true
     },
     orderBy: [
         {dateUpdated: "desc"},
@@ -36,9 +42,16 @@ export const baseWatchGroupSeriesQuery = {
                 posterPath: true,
                 backdropPath: true,
                 firstAirDate: true,
+                lastAirDate: true,
                 voteAverage: true,
+                inProduction: true,
+                status: true
             }
         }
+    },
+    omit: {
+        watchGroupId: true,
+        seriesId: true
     },
     orderBy: [
         {dateUpdated: "desc"},

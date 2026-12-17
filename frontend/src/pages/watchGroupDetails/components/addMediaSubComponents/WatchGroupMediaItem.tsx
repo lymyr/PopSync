@@ -2,30 +2,31 @@ import { useState } from "react";
 import type { TmdbMovieSearch } from "../../../../types/tmdb/Movies";
 import type { TmdbSeriesSearch } from "../../../../types/tmdb/Series";
 import styles from "./WatchGroupMediaItem.module.css"
-import type { LoadingErrorState } from "../../../../types/LoadingErrorState";
 import useContextUser from "../../../../features/auth/hooks/useContextUser";
 import authFetch from "../../../../features/auth/utils/authFetch";
 import { useParams } from "react-router";
+import type { WatchGroupMovie, WatchGroupSeries } from "../../../../types/watchGroup/WatchGroupMedia";
 
 interface Props {
     data: TmdbMovieSearch | TmdbSeriesSearch
+    wgMedia: (WatchGroupMovie | WatchGroupSeries)[];
+    setWgMedia: React.Dispatch<React.SetStateAction<(WatchGroupMovie | WatchGroupSeries)[]>>
+    setLoading: React.Dispatch<React.SetStateAction<boolean>>
+    loading: boolean
 }
 
-export default function WatchGroupMediaItem({data}: Props) {
+export default function WatchGroupMediaItem({data, wgMedia, setWgMedia, loading, setLoading}: Props) {
     const {setUser} = useContextUser()
     const params = useParams()
     if (params.id === undefined)
         throw new Error("params.id is undefined")
     
-    const [state, setState] = useState<LoadingErrorState>({
-        loading: false,
-        error: null
-    })
-
+    const [error, setError] = useState<null | string>(null)
     const [added, setAdded] = useState(false)
 
     async function handleAddToWatchGroup() {
-        setState({loading: true, error: null})
+        setError(null)
+        setLoading(true)
         const type = "name" in data ? "series" : "movies"
         const res = await authFetch(`/v1/watchgroups/${params.id}/${type}`, setUser, {method: "post"}, JSON.stringify({id: data.id}))
         if (!res.ok) {
@@ -33,14 +34,18 @@ export default function WatchGroupMediaItem({data}: Props) {
                 const json = await res.json() as {code?: string}
                 if (json.code == "P2002") {
                     setAdded(true)
-                    setState({loading: false, error: `"${("name" in data ? data.name : data.title)}" already in Watch Group`})
-                    return
+                    setError(`"${("name" in data ? data.name : data.title)}" already in Watch Group`)
                 }
             }
-            return setState({loading: false, error: "something went wrong"})
+            else 
+                setError("Something went wrong")
         }
-        setAdded(true)
-        setState({loading: false, error: null})
+        else {
+            const json = await res.json() as {data: WatchGroupMovie | WatchGroupSeries}
+            setAdded(true)
+            setWgMedia([json.data, ...wgMedia])
+        }
+        setLoading(false)
     }
 
     return (
@@ -61,13 +66,13 @@ export default function WatchGroupMediaItem({data}: Props) {
                 <button 
                     aria-label="Add to Watch Group"
                     onClick={handleAddToWatchGroup}
-                    disabled={state.loading || added}
+                    disabled={loading || added}
                 >
                     +
                 </button>
             </div>
             {
-                state.error ? <p className="error-text">{state.error}</p> :
+                error ? <p className="error-text">{error}</p> :
                 added && <p className="info-text">Added To Watch Group</p>
                 
             }
