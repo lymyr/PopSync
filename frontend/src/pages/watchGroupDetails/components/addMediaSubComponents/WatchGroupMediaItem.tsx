@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { TmdbMovieSearch } from "../../../../types/tmdb/Movies";
 import type { TmdbSeriesSearch } from "../../../../types/tmdb/Series";
 import styles from "./WatchGroupMediaItem.module.css"
@@ -6,16 +6,18 @@ import useContextUser from "../../../../features/auth/hooks/useContextUser";
 import authFetch from "../../../../features/auth/utils/authFetch";
 import { useParams } from "react-router";
 import type { WatchGroupMovie, WatchGroupSeries } from "../../../../types/watchGroup/WatchGroupMedia";
+import WatchGroupMediaListContext from "../../../../features/watchGroup/contexts/WatchGroupMediaListContext";
+import removeNullType from "../../../../features/generic/utils/removeNullType";
 
 interface Props {
     data: TmdbMovieSearch | TmdbSeriesSearch
-    wgMedia: (WatchGroupMovie | WatchGroupSeries)[];
-    setWgMedia: React.Dispatch<React.SetStateAction<(WatchGroupMovie | WatchGroupSeries)[]>>
     setLoading: React.Dispatch<React.SetStateAction<boolean>>
     loading: boolean
 }
 
-export default function WatchGroupMediaItem({data, wgMedia, setWgMedia, loading, setLoading}: Props) {
+export default function WatchGroupMediaItem({data, loading, setLoading}: Props) {
+    const mediaListContext = removeNullType(useContext(WatchGroupMediaListContext))
+    const [wgMedia, setWgMedia] = mediaListContext
     const {setUser} = useContextUser()
     const params = useParams()
     if (params.id === undefined)

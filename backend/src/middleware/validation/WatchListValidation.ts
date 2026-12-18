@@ -64,14 +64,16 @@ export default class WatchListValidation extends Validation {
             }
         })
 
-    static statusPayload = body("status").exists().withMessage("missing status in payload").isString().toUpperCase()
+    static status = () => body("status").exists().withMessage("missing status in payload").isString().toUpperCase()
         .custom((status: string) => isWatchStatus(status)).withMessage("Invalid status. Expected 'planned', 'in_progress', 'watched', or 'dropped'")
-        .custom((status: WatchStatus, meta) => {
+
+    static statusPayload = this.status().custom((status: WatchStatus, meta) => {
             const req = meta.req as Request
             if (status == "PLANNED" && req.body.rating !== null)
                 return false
             return true
         }).withMessage("You cannot set rating if you haven't watched the show (status: Planned)")
+
     static isOwner = UserValidation.userId().bail().custom((userId, meta) => {
         const req = meta.req as Request
         if (userId !== req.user?.id) {

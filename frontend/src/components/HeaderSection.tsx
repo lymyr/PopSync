@@ -9,7 +9,7 @@ interface props {
 export default function HeaderSection({title, children}: props) {
     return (
         <section className={styles.container}>
-            <h1>{title}</h1>
+            <h1 className={styles.header}>{title}</h1>
             <div>
                 {children}
             </div>

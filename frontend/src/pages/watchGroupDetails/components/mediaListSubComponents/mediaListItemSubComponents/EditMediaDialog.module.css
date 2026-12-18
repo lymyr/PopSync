@@ -1,0 +1,17 @@
+.container {
+    padding: var(--inline-space);
+    padding-top: 0px;
+}
+
+.container div:has(> :global(.poster)) {
+    max-width: 200px;
+    height: fit-content;
+    margin-inline: auto;
+    margin-bottom: 12px;
+}
+
+.mediaContainer {
+    margin-inline: auto;
+    width: fit-content;
+    text-align: center;
+}

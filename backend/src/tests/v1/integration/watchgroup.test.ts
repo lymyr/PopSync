@@ -958,6 +958,71 @@ describe("watchgroup read and updates", () => {
         })
     })
     
+    describe("updating media", () => {
+        beforeAll(async () => {
+            await Promise.all([
+                prisma.watchGroupMovie.create({
+                    data: {
+                        watchGroupId: watchgroup.id, 
+                        movieId: movies[0]?.id as number
+                    }
+                }),
+                prisma.watchGroupSeries.create({
+                    data: {
+                        watchGroupId: watchgroup.id, 
+                        seriesId: series[0]?.id as number
+                    }
+                })
+            ])
+        })
+
+        afterAll(async () => {
+            try {
+                await Promise.all([
+                    prisma.watchGroupMovie.delete({
+                        where: { watchGroupId_movieId: {
+                            watchGroupId: watchgroup.id, 
+                            movieId: movies[0]?.id as number
+                        }}
+                    }),
+                    prisma.watchGroupSeries.delete({
+                        where: { watchGroupId_seriesId: {
+                            watchGroupId: watchgroup.id, 
+                            seriesId: series[0]?.id as number
+                        }}
+                    })
+                ])
+            }
+            catch(e: any) {
+                if (!("code" in e && e.code == "P2025"))
+                    throw e
+            }
+            
+        })
+
+        test("movie" , async () => {
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/movies/${movies[0]?.id}`)
+                .send({status: "WATCHED" satisfies WatchStatus})
+            expect(res?.status).toBe(200)
+            const wgm = await prisma.watchGroupMovie.findFirst({where: {watchGroupId: watchgroup.id}})
+            expect(wgm?.status).toBe("WATCHED" satisfies WatchStatus)
+        })
+
+        test("series", async () => {
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/series/${series[0]?.id}`)
+                .send({status: "DROPPED" satisfies WatchStatus})
+            expect(res?.status).toBe(200)
+            const wgs = await prisma.watchGroupSeries.findFirst({where: {watchGroupId: watchgroup.id}})
+            expect(wgs?.status).toBe("DROPPED" satisfies WatchStatus)
+        })
+
+        test("invalid status", async () => {
+            const res = await users[0]?.agent.put(`/v1/watchgroups/${watchgroup.id}/series/${series[0]?.id}`)
+                .send({status: "idk"})
+            expect(res?.status).toBe(400)
+        })
+    })
+
     describe("media reads and comparison", () => {
         beforeAll(async () => {
             await Promise.all([
@@ -1145,13 +1210,13 @@ describe("watchgroup read and updates", () => {
                 // all movies are in_progress, all series are dropped
                 await prisma.watchGroupSeries.updateMany({ where: {seriesId: series[0]?.id as number}, data: {status: "PLANNED"}})
 
-                const search = new URLSearchParams({"watchStatus": `planned`}) 
+                const search = new URLSearchParams({"status": `planned`}) 
                 const res = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
                 expect(res?.body.data.watchGroupSeries.length).toBe(1)
                 expect(res?.body.data.watchGroupMovies.length).toBe(0)
                 expect(res?.body.data.watchGroupSeries[0].series.id).toBe(series[0]?.id)
 
-                search.set("watchStatus", "in_progress")
+                search.set("status", "in_progress")
                 const res2 = await users[0]?.agent.get(`/v1/watchgroups/${watchgroup.id}/media-list?${search.toString()}`)
                 expect(res2?.body.data.watchGroupSeries.length).toBe(0)
                 expect(res2?.body.data.watchGroupMovies.length).toBe(20)

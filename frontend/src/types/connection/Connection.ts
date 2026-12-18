@@ -9,5 +9,5 @@ export interface Connection {
     dateUpdated: Date;
     receiver: UserDetails;
     sender: UserDetails;
-    status: "pending" | "accepted"
+    status: "PENDING" | "ACCEPTED"
 }

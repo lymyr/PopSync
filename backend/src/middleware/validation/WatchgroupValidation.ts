@@ -67,6 +67,9 @@ export default class WatchgroupValidation extends Validation {
             return true
         })
 
+    static movieId = () => param("movieId").isInt().toInt()
+    static seriesId = () => param("seriesId").isInt().toInt()
+
     static targetUserId = () => param("userId").isInt().withMessage("expected userId to be int").toInt().bail()
         
     static validRemoveUser = this.targetUserId()
@@ -95,7 +98,7 @@ export default class WatchgroupValidation extends Validation {
     private static lastMovieId = query("lastMovieId").if(id => id !== undefined).isInt()
     private static lastSeriesId = query("lastSeriesId").if(id => id !== undefined).isInt()
     private static search = query("search").if(s => s !== undefined).isString()
-    private static watchStatus = query("watchStatus").if(s => s !== undefined).isString().toUpperCase()
+    private static status = query("status").if(s => s !== undefined).isString().toUpperCase()
         .custom(s => {
             switch(s) {
                 case "IN_PROGRESS" satisfies WatchStatus:
@@ -108,5 +111,5 @@ export default class WatchgroupValidation extends Validation {
             }
         }).withMessage("Invalid watchStatus. Expected 'in_progress', 'watched', 'dropped', or 'planned'")
     
-    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search, this.watchStatus]
+    static queryParams = [this.lastMovieId, this.lastSeriesId, this.search, this.status]
 }

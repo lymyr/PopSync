@@ -2,9 +2,10 @@ import { Router } from "express";
 import isAuth from "../../middleware/auth/isAuth.ts";
 import WatchgroupValidation from "../../middleware/validation/WatchgroupValidation.ts";
 import { throwerHelper } from "../../middleware/validation/Validation.ts";
-import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroupMovieDetails, getWatchGroups, getWatchGroupSeriesDetails, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup, updateGroupName } from "../controllers/watchgroupController.ts";
+import leaveWatchgroup, { acceptWatchgroupInvite, addMovieToWatchgroup, addSeriesToWatchgroup, addUserToWatchgroup, createWatchgroup, deleteUserFromWatchgroup, getWatchGroupDetails, getWatchGroupMedia, getWatchGroupMembers, getWatchGroupMovieDetails, getWatchGroups, getWatchGroupSeriesDetails, promoteUserToAdmin, rejectWatchgroupInvite, removeMovieFromWatchgroup, removeSeriesFromWatchgroup, updateGroupName, updateMovieFromWatchGroup, updateSeriesFromWatchGroup } from "../controllers/watchgroupController.ts";
 import handlePrismaError from "../../middleware/errorHandlers/handlePrismaError.ts";
 import { param, query } from "express-validator";
+import WatchListValidation from "../../middleware/validation/WatchListValidation.ts";
 
 const watchgroupRouter = Router()
 watchgroupRouter.use(isAuth)
@@ -136,14 +137,32 @@ watchgroupRouter.post("/:id/series",
 
 watchgroupRouter.delete("/:id/movies/:movieId",
     WatchgroupValidation.isAdmin,
+    WatchgroupValidation.movieId(),
     throwerHelper,
     removeMovieFromWatchgroup
 )
 
 watchgroupRouter.delete("/:id/series/:seriesId",
     WatchgroupValidation.isAdmin,
+    WatchgroupValidation.seriesId(),
     throwerHelper,
     removeSeriesFromWatchgroup
+)
+
+watchgroupRouter.put("/:id/movies/:movieId",
+    WatchgroupValidation.isAdmin,
+    WatchgroupValidation.movieId(),
+    WatchListValidation.status(),
+    throwerHelper,
+    updateMovieFromWatchGroup
+)
+
+watchgroupRouter.put("/:id/series/:seriesId",
+    WatchgroupValidation.isAdmin,
+    WatchgroupValidation.seriesId(),
+    WatchListValidation.status(),
+    throwerHelper,
+    updateSeriesFromWatchGroup
 )
 
 export default watchgroupRouter

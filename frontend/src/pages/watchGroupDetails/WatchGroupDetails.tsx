@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import HeaderSection from "../../components/HeaderSection";
+import styles from "./WatchGroupDetails.module.css"
 import { useParams } from "react-router";
 import useContextUser from "../../features/auth/hooks/useContextUser";
 import authFetch from "../../features/auth/utils/authFetch";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
-import SectionText from "../../components/SectionText";
 import WatchGroupSettingsDialog from "./components/WatchGroupSettingsDialog";
 import WatchGroupAddMediaDialog from "./components/WatchGroupAddMediaDialog";
 import WatchGroupMediaList from "./components/WatchGroupMediaList";
 import type { WatchGroupMovie, WatchGroupSeries } from "../../types/watchGroup/WatchGroupMedia";
+import MediaFilterForms from "../../components/MediaFilterForms";
+import WatchGroupMediaListContext from "../../features/watchGroup/contexts/WatchGroupMediaListContext";
 
 interface ValidationErrors {
     validationErrors?: {id: {msg: string }}
@@ -70,36 +71,32 @@ export default function WatchGroupDetails() {
     }, [params.id, setUser])
 
     return (
-        // todo: update to not use HeaderSection so it would be possible to put buttons beside headerText
-        <HeaderSection title={wg === null ? "Watch Group" : wg.name}>
-            {
-                state.error ?
-                    <SectionText text={state.error} /> :
-                    <div> 
-                        { wg?.isAdmin && 
-                            <>
-                            <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button>
-                            <WatchGroupAddMediaDialog 
-                                ref={editRef}
-                                wgMedia={wgMedia}
-                                setWgMedia={setWgMedia}
-                            />
-                            </>
-                        }
-                        <button onClick={() => {
-                            setHasClickedSettings(true)
-                            settingsRef.current?.showModal()
-                        }}>
-                            Settings
-                        </button>
-                        <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg} setWatchGroup={setWg}/>
-                    </div>
-            }
-
-            {/* loads always so it fetches media-list immediately instead of waiting for wg var to be not null */}
-            <WatchGroupMediaList wgMedia={wgMedia} setWgMedia={setWgMedia}/>
-
-        </HeaderSection>
+        <section className={styles.container}>
+            <WatchGroupMediaListContext value={[wgMedia, setWgMedia]}>
+                <WatchGroupAddMediaDialog ref={editRef} />
+            </WatchGroupMediaListContext>
+            <WatchGroupSettingsDialog ref={settingsRef} hasClicked={hasClickedSettings} watchGroup={wg} setWatchGroup={setWg}/>
+        
+            <div className={styles.headerContainer}>
+                <h1>{wg?.name ? wg.name : "Watch Group"}</h1>
+                <div> 
+                    { wg?.isAdmin && <button className="actionBtn" onClick={() => editRef.current?.showModal()}>Add Media</button> }
+                    <button onClick={() => {
+                        setHasClickedSettings(true)
+                        settingsRef.current?.showModal()
+                    }}>
+                        Settings
+                    </button>
+                </div>
+            </div>
+            { state.error && <p className="error-text">{state.error}</p> }
+            <div className={styles.bodyContainer}>
+                <MediaFilterForms />
+                <WatchGroupMediaListContext value={[wgMedia, setWgMedia]}>
+                    <WatchGroupMediaList wgDetails={wg} />
+                </WatchGroupMediaListContext>
+            </div>
+        </section> 
         
     )
 }

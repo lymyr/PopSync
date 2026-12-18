@@ -9,12 +9,9 @@ import handleFetchMedia from "../../../features/tmdb/handlers/handleFetchMedia";
 import Dialog from "../../../components/Dialog";
 import SearchBar from "../../../components/SearchBar";
 import WatchGroupMediaItem from "./addMediaSubComponents/WatchGroupMediaItem";
-import type { WatchGroupMovie, WatchGroupSeries } from "../../../types/watchGroup/WatchGroupMedia";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
-    wgMedia: (WatchGroupMovie | WatchGroupSeries)[];
-    setWgMedia: React.Dispatch<React.SetStateAction<(WatchGroupMovie | WatchGroupSeries)[]>>
 }
 
 interface ExcludedSearchData extends SearchData {
@@ -27,7 +24,7 @@ interface TmdbRes {
     data: TmdbMovieSearch[] | TmdbSeriesSearch[]
 }
 
-export default function WatchGroupAddMediaDialog({ref, wgMedia, setWgMedia}: Props) {
+export default function WatchGroupAddMediaDialog({ref}: Props) {
     const {setUser} = useContextUser()
 
     const [state, setState] = useState<LoadingErrorState>({ loading: false, error: null })
@@ -101,9 +98,7 @@ export default function WatchGroupAddMediaDialog({ref, wgMedia, setWgMedia}: Pro
                                 { tmdbRes.data.map((data) =>
                                     <li key={data.id}>
                                         <WatchGroupMediaItem 
-                                            data={data} 
-                                            wgMedia={wgMedia} 
-                                            setWgMedia={setWgMedia}
+                                            data={data}
                                             loading={innerLoading}
                                             setLoading={setInnerLoading}
                                         />

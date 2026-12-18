@@ -21,7 +21,7 @@ export default function ConnectionCard({ userDetails, status, date }: Props) {
         loading: false,
         error: null
     })
-    const [cardState, setCardState] = useState<CardState>(status == "accepted" ? "display" : "pending")
+    const [cardState, setCardState] = useState<CardState>(status == "ACCEPTED" ? "display" : "pending")
     return (
             <div className={styles.container}>
                 <Link to={`/profile/${userDetails.id}`} className={styles.profileLink}/>

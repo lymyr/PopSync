@@ -5,7 +5,7 @@ import addMedia from "../../services/watchgroup/addMedia.ts";
 import type { WatchGroupFindManyArgs, WatchGroupMovieFindManyArgs, WatchGroupSeriesFindManyArgs } from "../../../generated/prisma/models.ts";
 import type { DefaultArgs } from "@prisma/client/runtime/client";
 import queryWatchGroupMembers from "../../services/watchgroup/queryWatchGroupMembers.ts";
-import type { WatchStatus } from "../../../generated/prisma/enums.ts";
+import type { WatchStatus } from "../../../generated/prisma/enums.js";
 import { baseWatchGroupMovieQuery, baseWatchGroupSeriesQuery } from "../../services/watchgroup/baseWatchGroupMediaQuery.ts";
 import queryWatchGroupUserMovieWatchlist from "../../services/watchgroup/queryWatchGroupUserMovieWatchlist.ts";
 import { matchedData } from "express-validator";
@@ -179,24 +179,50 @@ export async function addSeriesToWatchgroup(req: Request<{id: number}, {}, {id: 
     res.status(201).json({data})
 }
 
-export async function removeMovieFromWatchgroup(req: Request<{id: number, movieId: string}>, res: Response) {
+export async function removeMovieFromWatchgroup(req: Request<{id: number, movieId: number}>, res: Response) {
     await prisma.watchGroupMovie.delete({ where: {
         watchGroupId_movieId:{ 
             watchGroupId: req.params.id,
-            movieId: Number(req.params.movieId)
+            movieId: req.params.movieId
         }
     }})
     res.sendStatus(200)
 }
 
-export async function removeSeriesFromWatchgroup(req: Request<{id: number, seriesId: string}>, res: Response) {
+export async function removeSeriesFromWatchgroup(req: Request<{id: number, seriesId: number}>, res: Response) {
     await prisma.watchGroupSeries.delete({ where: {
         watchGroupId_seriesId:{ 
             watchGroupId: req.params.id,
-            seriesId: Number(req.params.seriesId)
+            seriesId: req.params.seriesId
         }
     }})
     res.sendStatus(200)
+}
+
+export async function updateMovieFromWatchGroup(req: Request<{id: number, movieId: number}, {}, {status: WatchStatus}>, res: Response) {
+    const data = await prisma.watchGroupMovie.update({
+        where: {
+            watchGroupId_movieId: {
+                watchGroupId: req.params.id,
+                movieId: req.params.movieId,
+            },
+        },
+        data: {status: req.body.status}
+    })
+    res.json({data})
+}
+
+export async function updateSeriesFromWatchGroup(req: Request<{id: number, seriesId: number}, {}, {status: WatchStatus}>, res: Response) {
+    const data = await prisma.watchGroupSeries.update({
+        where: {
+            watchGroupId_seriesId: {
+                watchGroupId: req.params.id,
+                seriesId: req.params.seriesId,
+            },
+        },
+        data: {status: req.body.status}
+    })
+    res.json({data})
 }
 
 export async function getWatchGroupMedia(
@@ -204,7 +230,7 @@ export async function getWatchGroupMedia(
         lastMovieId?: string, 
         lastSeriesId?: string, 
         search?: string,
-        watchStatus?: WatchStatus
+        status?: WatchStatus
     }>, 
     res: Response
 ) {
@@ -253,8 +279,8 @@ export async function getWatchGroupMedia(
         }
     }
 
-    if (req.query.watchStatus) {
-        const status = req.query.watchStatus.toUpperCase() as WatchStatus // already validated in WatchGroupValidation.ts
+    if (req.query.status) {
+        const status = req.query.status.toUpperCase() as WatchStatus // already validated in WatchGroupValidation.ts
         baseMovieQuery.where = {...baseMovieQuery.where, status}
         baseSeriesQuery.where = {...baseSeriesQuery.where, status}
     }
