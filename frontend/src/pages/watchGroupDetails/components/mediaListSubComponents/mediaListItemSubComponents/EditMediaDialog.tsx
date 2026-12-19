@@ -174,7 +174,7 @@ export default function EditMediaDialog({ref, media} : Props) {
                             disabled={state.loading}
                         >
                             { watchStatuses.map(s => 
-                                <option value={s}>{formatWatchStatus(s)}</option>
+                                <option value={s} key={s}>{formatWatchStatus(s)}</option>
                             )}
                         </select>
                     </div>

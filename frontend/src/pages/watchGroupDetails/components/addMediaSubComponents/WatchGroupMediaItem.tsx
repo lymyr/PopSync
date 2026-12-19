@@ -57,13 +57,13 @@ export default function WatchGroupMediaItem({data, loading, setLoading}: Props) 
                     alt="poster"
                     className="poster"
                     // todo: add adaptive res
-                    src={data.poster_path ? `https://image.tmdb.org/t/p/w500/${data.poster_path}` : undefined}
+                    src={data.posterPath ? `https://image.tmdb.org/t/p/w500/${data.posterPath}` : undefined}
                 />
             </div>
             <div className={styles.detailsContainer}>
                 <div>
                     <p className={styles.title}>{"name" in data ? data.name : data.title}</p>
-                    <p>{"name" in data ? data.first_air_date : data.release_date}</p>
+                    <p>{"name" in data ? data.firstAirDate : data.releaseDate}</p>
                 </div>
                 <button 
                     aria-label="Add to Watch Group"

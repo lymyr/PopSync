@@ -15,6 +15,8 @@ import TmdbDetails from "./pages/tmdbDetails/TmdbPage";
 import WatchGroupDetails from "./pages/watchGroupDetails/WatchGroupDetails";
 import InviteUsersDialog from "./components/watchGroup/InviteUsersDialog";
 import PreviousPageContext from "./features/generic/contexts/PreviousPageContext";
+import WatchGroupMedia from "./pages/watchGroupMedia/WatchGroupMedia";
+import TmdbPage from "./pages/tmdbDetails/TmdbPage";
 
 const routes: RouteObject[] = [
     {
@@ -69,11 +71,31 @@ const routes: RouteObject[] = [
                         element: <WatchGroupDetails />
                     },
                     {
+                        path: "/watch-groups/:id/movies/:movieId",
+                        element: <TmdbPage />,
+                        children: [{
+                            path: "/watch-groups/:id/movies/:movieId",
+                            element: <WatchGroupMedia />
+                        }]
+                    },
+                    {
+                        path: "/watch-groups/:id/series/:seriesId",
+                        element: <TmdbPage />,
+                        children: [{
+                            path: "/watch-groups/:id/series/:seriesId",
+                            element: <WatchGroupMedia />
+                        }]
+                    },
+                    {
                         path: "/search/:filter",
                         element: <SearchResults />
                     },
                     {
-                        path: "/media/:type/:id",
+                        path: "/media/movies/:movieId",
+                        element: <TmdbDetails />
+                    },
+                    {
+                        path: "/media/series/:seriesId",
                         element: <TmdbDetails />
                     }
                 ]

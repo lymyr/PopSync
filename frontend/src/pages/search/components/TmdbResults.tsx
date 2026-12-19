@@ -93,11 +93,11 @@ export default function TmdbResults({
                                                 <div>
                                                     <img
                                                         className="poster"
-                                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
+                                                        src={r.posterPath ? `https://image.tmdb.org/t/p/w500/${r.posterPath}` : undefined}
                                                         alt="movie poster"
                                                     />
                                                 </div>
-                                                <p>{r.title} - {r.release_date}</p>
+                                                <p>{r.title} - {r.releaseDate}</p>
                                             </Link>
                                         </li>
                                     )
@@ -108,11 +108,11 @@ export default function TmdbResults({
                                                 <div>
                                                     <img
                                                         className="poster"
-                                                        src={r.poster_path ? `https://image.tmdb.org/t/p/w500/${r.poster_path}` : undefined}
+                                                        src={r.posterPath ? `https://image.tmdb.org/t/p/w500/${r.posterPath}` : undefined}
                                                         alt="series poster"
                                                     />
                                                 </div>
-                                                <p>{r.name} - {r.first_air_date}</p>
+                                                <p>{r.name} - {r.firstAirDate}</p>
                                             </Link>
                                             
                                         </li>

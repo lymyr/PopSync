@@ -1,23 +1,26 @@
-
-import type { TypedMovie, TypedSeries } from "../TmdbPage"
+import { useContext } from "react"
+import removeNullType from "../../../features/generic/utils/removeNullType"
 import styles from "./TmdbDetails.module.css"
 import WatchlistBtns from "./WatchlistBtns"
+import TmdbDetailsContext from "../../../features/tmdb/contexts/TmdbDetailsContext"
 
-export default function MovieDetails({media}: { media: TypedSeries | TypedMovie }) {
+export default function TmdbDetails() {
     // for future reference based off tmdb api reference
     // const backdropSizes = ["w300", "w780", "w1280", "original"]
     // const posterSizes = "poster_sizes": ["w92", "w154", "w185", "w342", "w500", "w780", "original"]
-
+    const [media] = removeNullType(useContext(TmdbDetailsContext))
+    if (media == null)
+        throw new Error("media returned from useContext is null")
     return (
         <div className={styles.container}>
             <div>
                 {
-                    media.backdrop_path ?
+                    media.backdropPath ?
                         <img 
                             className={styles.backdrop}
-                            alt={`${media.type} backdrop`}
+                            alt={`backdrop`}
                             // todo: add adaptive image
-                            src={`https://image.tmdb.org/t/p/w780${media.backdrop_path}`} 
+                            src={`https://image.tmdb.org/t/p/w780${media.backdropPath}`} 
                         />
                     :
                         <div className={styles.backdrop}></div>
@@ -27,30 +30,31 @@ export default function MovieDetails({media}: { media: TypedSeries | TypedMovie 
                 <div className={styles.header}>
                     <div>
                         {
-                            media.poster_path &&
+                            media.posterPath &&
                                 <img
                                     className={styles.poster}
-                                    alt={`${media.type} poster`}
+                                    alt={`poster`}
                                     // todo: add adaptive image
-                                    src={`https://image.tmdb.org/t/p/w780${media.poster_path}`}
+                                    src={`https://image.tmdb.org/t/p/w780${media.posterPath}`}
                                 />
                         }
                     </div>
                     <div className={styles.headerDetails}>
-                        <h2>{ media.type == "movie" ? media.title : media.name}</h2>
+                        <h2>{ "title" in media ? media.title : media.name}</h2>
                         <p>
                             {
-                                (media.type == "movie" && media.release_date) || (media.type == "series" && media.first_air_date) ?
-                                    new Date(media.type == "movie" ? media.release_date : media.first_air_date).getFullYear() :
+                                ("title" in media && media.releaseDate) || ("name" in media && media.firstAirDate) ?
+                                    new Date("title" in media ? media.releaseDate : media.firstAirDate).getFullYear() :
                                     "N/A"
                             }
                         </p>
-                        <p>TMDB Score: {media.vote_average}</p>
-                        <WatchlistBtns media={media}/>
+                        <p>TMDB Score: {media.voteAverage}</p>
+                        { "watchlist" in media && <WatchlistBtns /> }
+                        
                     </div>
                 </div>
                 <section>
-                    <h2>Overview</h2>
+                    <h3>Overview</h3>
                     <p>{media.overview ? media.overview : "No overview available."}</p>
                 </section>
             </section>

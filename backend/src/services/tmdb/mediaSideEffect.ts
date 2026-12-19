@@ -1,59 +1,49 @@
-import type { AppendToResponse, MovieDetails, AppendToResponseMovieKey, TvShowDetails, AppendToResponseTvKey } from "tmdb-ts";
 import { prisma } from "../../lib/prisma.ts";
 import type { MovieUpdateInput, SeriesUpdateInput } from "../../../generated/prisma/models.ts";
+import type { Movie, Series } from "../../../generated/prisma/client.ts";
 
-type Media = 
-    {
-        type: "movie"
-        details: AppendToResponse<MovieDetails, AppendToResponseMovieKey[] | undefined, "movie">
-    } |
-    {
-        type: "series",
-        details: AppendToResponse<TvShowDetails, AppendToResponseTvKey[] | undefined, "tvShow">
-    }
-
-export default async function mediaSideEffect(media: Media) {
-    if (media.type == "movie") {
+export default async function mediaSideEffect(media: Movie | Series) {
+    if ("title" in media) {
         const baseMovieQuery = {
-            title: media.details.title,
-            originalTitle: media.details.original_title,
-            overview: media.details.overview,
-            posterPath: media.details.poster_path ? media.details.poster_path : "",
-            backdropPath: media.details.backdrop_path ? media.details.backdrop_path : null,
-            releaseDate: media.details.release_date,
-            voteAverage: media.details.vote_average,
-            runtime: media.details.runtime,
-            status: media.details.status
+            title: media.title,
+            originalTitle: media.originalTitle,
+            overview: media.overview,
+            posterPath: media.posterPath,
+            backdropPath: media.backdropPath,
+            releaseDate: media.releaseDate,
+            voteAverage: media.voteAverage,
+            runtime: media.runtime,
+            status: media.status
         } satisfies MovieUpdateInput
         await prisma.movie.upsert({
             create: {
-                id: media.details.id,
+                id: media.id,
                 ...baseMovieQuery
             },
             update: baseMovieQuery,
-            where: { id: media.details.id }
+            where: { id: media.id }
         })
     }
     else {
         const baseSeriesQuery = {
-            name: media.details.name,
-            originalName: media.details.original_name,
-            overview: media.details.overview,
-            posterPath: media.details.poster_path,
-            backdropPath: media.details.backdrop_path,
-            firstAirDate: media.details.first_air_date,
-            voteAverage: media.details.vote_average,
-            status: media.details.status,
-            seasons: media.details.seasons as object,
-            inProduction: media.details.in_production
+            name: media.name,
+            originalName: media.originalName,
+            overview: media.overview,
+            posterPath: media.posterPath,
+            backdropPath: media.backdropPath,
+            firstAirDate: media.firstAirDate,
+            voteAverage: media.voteAverage,
+            status: media.status,
+            seasons: media.seasons as object,
+            inProduction: media.inProduction
         } satisfies SeriesUpdateInput
         await prisma.series.upsert({
             create: {
-                id: media.details.id,
+                id: media.id,
                 ...baseSeriesQuery
             },
             update: baseSeriesQuery,
-            where: { id: media.details.id }
+            where: { id: media.id }
         })
     }
 }

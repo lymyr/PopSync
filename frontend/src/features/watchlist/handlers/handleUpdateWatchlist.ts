@@ -11,7 +11,7 @@ interface ValErr {
     }
 }
 
-type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated">
+type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated" | "userId">
 type Id = Pick<WatchlistSeries, "seriesId"> | Pick<WatchListMovie, "movieId">
 
 export default async function handleUpdateWatchlist(

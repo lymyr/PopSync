@@ -11,33 +11,29 @@ export interface Movie extends MediaCommons {
 
 // note: different naming convention since this is straight from tmdb
 // todo: normalize it in the future
-export interface MovieDetails {
-  backdrop_path: string | null;
-  poster_path: string | null;
+export interface MovieDetails extends Omit<Movie, "voteAverage"> {
+  backdropPath: string | null;
+  posterPath: string | null;
   budget: number;
   homepage: string | null;
   id: number;
-  imdb_id: string | null;
-  origin_country: string[];
-  original_language: string;
-  original_title: string;
+  imdbId: string | null;
+  originCountry: string[];
+  originalLanguage: string;
   overview: string;
   popularity: number;
-  release_date: string;
   revenue: number;
-  runtime: number;
   status: string;
   tagline: string;
-  title: string;
   video: boolean;
-  vote_average: number;
-  vote_count: number;
+  voteAverage: number;
+  voteCount: number;
   watchlist: WatchListMovie | null;
 }
 
 export type TmdbMovieSearch = Pick<MovieDetails, 
-    "backdrop_path" | "id" | "title" | 
-    "original_title" | "overview" | "release_date" | 
-    "vote_average" | "vote_count" | "popularity" | 
-    "poster_path" | "original_language"
+    "backdropPath" | "id" | "title" | 
+    "originalTitle" | "overview" | "releaseDate" | 
+    "voteAverage" | "voteCount" | "popularity" | 
+    "posterPath" | "originalLanguage"
   >

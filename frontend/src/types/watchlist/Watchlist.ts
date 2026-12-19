@@ -1,5 +1,5 @@
 export interface WatchlistCommons {
-    // userId: number; removed for typescript convenience
+    userId: number;
     rating: string | null;
     dateAdded: string | Date;
     dateUpdated: string | Date;

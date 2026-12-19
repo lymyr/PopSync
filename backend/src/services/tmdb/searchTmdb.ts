@@ -1,4 +1,5 @@
 import tmdb from "../../lib/tmdb.ts"
+import toSnakeCase from "../../utils/toSnakeCase.ts";
 
 export default async function searchTmdb(type: "movies" | "series", query: string, page: number) {
     let results;
@@ -6,5 +7,8 @@ export default async function searchTmdb(type: "movies" | "series", query: strin
         results = await tmdb.search.movies({ query, page })
     else
         results = await tmdb.search.tvShows({ query, page })
-    return results
+    return {
+        ...results,
+        results: results.results.map(r => toSnakeCase(r))
+    }
 }

@@ -1,0 +1,100 @@
+.container {
+    padding: var(--inline-space);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.formContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.formContainer input {
+    max-width: 30ch;
+}
+
+.tableContainer {
+    margin-top: 12px;
+    max-width: 100%;
+    max-height: 600px;
+    padding: 0px;
+    overflow: scroll;
+}
+
+.table {
+    max-width: 100%;
+    min-width: 100%;
+    table-layout: fixed;
+    isolation: isolate;
+}
+
+.table,
+.table th,
+.table td {
+    border-collapse: collapse;
+    text-wrap: nowrap;
+}
+
+.table th,
+.table td {
+    padding: 12px 8px;
+    border: 1px solid var(--secondary-color);
+}
+
+.table thead {
+    background-color: var(--secondary-color);
+    position: sticky;
+    top: 0px;
+    z-index: 2;
+}
+
+.profileHeader {
+    max-width: 140px;
+}
+
+.profileHeader,
+.profileCell {
+    position: sticky;
+    left: 0;
+}
+
+.profileHeader {
+    background-color: var(--secondary-color);
+    box-shadow: 4px 0px 8px var(--secondary-color);
+}
+
+.profileCell {
+    background-color: var(--bg-color);
+    box-shadow: 4px 0px 8px var(--bg-color);
+    text-align: left;
+}
+
+.profileCell :global(.profile) {
+    --size: 1rem;
+}
+
+.profileCell a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 140px;
+    
+}
+
+.profileCell a p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+}
+
+.table td:has(button) {
+    padding: 0px;
+}
+.table td button {
+    margin-top: 8px;
+    position: sticky;
+    left: 0px;
+    top: 0px;
+    padding: 8px 40px;
+}

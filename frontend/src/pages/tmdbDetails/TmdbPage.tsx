@@ -1,47 +1,41 @@
 import { useContext, useEffect, useState } from "react";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import HeaderSection from "../../components/HeaderSection";
-import { useParams } from "react-router";
+import { Outlet, useLocation, useParams } from "react-router";
 import authFetch from "../../features/auth/utils/authFetch";
 import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 import SectionText from "../../components/SectionText";
-import type { SeriesDetails as SeriesDetailsType } from "../../types/tmdb/Series";
-import type { MovieDetails  as MovieDetailsType } from "../../types/tmdb/Movies";
+import type { SeriesDetails } from "../../types/tmdb/Series";
+import type { MovieDetails } from "../../types/tmdb/Movies";
 import TmdbDetails from "./components/TmdbDetails";
-
-export interface TypedSeries extends SeriesDetailsType {type: "series" }
-export interface TypedMovie extends MovieDetailsType {type: "movie" }
+import TmdbDetailsContext from "../../features/tmdb/contexts/TmdbDetailsContext";
 
 export default function TmdbPage() {
-    const [data, setData] = useState<TypedSeries | TypedMovie>()
+    const [data, setData] = useState<SeriesDetails | MovieDetails | null>(null)
     const [pageState, setPageState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
     const {setUser} = removeNullType(useContext(UserContext));
     const params = useParams()
-    if (!(params.type == "movies" || params.type == "series"))
-        throw new Error("invalid param type. expected 'movies' or 'series'")
-    if (params.id === undefined)
-        throw new Error("id param not found")
+    const location = useLocation();
+    if (params.movieId === undefined && params.seriesId === undefined)
+        throw new Error("media id param not found")
+    const pathArr = location.pathname.split("/")                      // from tmdb search : from watch group
+    const mediaType = pathArr[2] == "movies" || pathArr[2] == "series" ? pathArr[2] : pathArr[3]
+    if (mediaType != "series" && mediaType != "movies")
+        throw new Error(`Invalid media type: ${mediaType}. Expected series or movies`)
 
     useEffect(() => {
         const controller = new AbortController();
         ( async () => {
             try {
-
                 setPageState({error: null, loading: true})
-                const res = await authFetch(`/v1/media/${params.type}/${params.id}`, setUser, {signal: controller.signal})
+                const res = await authFetch(`/v1/media/${mediaType}/${params.movieId === undefined ? params.seriesId : params.movieId}`, setUser, {signal: controller.signal})
                 if (res.ok) {
-                    if (params.type == "series") {
-                        const json = await res.json() as {data: SeriesDetailsType}
-                        setData({...json.data, type: "series"})
-                    }
-                    else {
-                        const json = await res.json() as {data: MovieDetailsType}
-                        setData({...json.data, type: "movie"})
-                    }
+                    const json = await res.json() as {data: SeriesDetails | MovieDetails}
+                    setData(json.data)
                 }
                 else {
                     const genericErr = await res.text()
@@ -59,18 +53,22 @@ export default function TmdbPage() {
 
         return () => controller.abort()
 
-    }, [params.type, params.id, setUser])
+    }, [setUser, params.movieId, params.seriesId, mediaType])
 
     return (
-        <HeaderSection title={`${params.type} Details`}>
-            {
-                pageState.error ?
-                    <SectionText text={pageState.error}/> :
-                pageState.loading ?
-                    <SectionText text="Loading..." /> :
-                data &&
-                <TmdbDetails media={data}/>
-            }
+        <HeaderSection title={`${mediaType} Details`}>
+            <TmdbDetailsContext value={[data, setData]}>
+                {
+                    pageState.error ?
+                        <SectionText text={pageState.error}/> :
+                    pageState.loading ?
+                        <SectionText text="Loading..." /> :
+                    data &&
+                    <TmdbDetails />
+                }
+
+                    <Outlet />
+            </TmdbDetailsContext>
         </HeaderSection>
     )
 }

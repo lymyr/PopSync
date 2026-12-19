@@ -121,6 +121,11 @@ a {
   color: rgb(146, 202, 244);
 }
 
+.link-reset {
+  color: var(--font-color);
+  text-decoration: none;
+}
+
 img {
   filter: brightness(.85);
 }

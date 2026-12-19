@@ -6,6 +6,7 @@ export default function App() {
     const nav = useNavigate()
     const savedUser = localStorage.getItem("user")
     const [user, setUser] = useState<User | null>(savedUser ? JSON.parse(savedUser) : null)
+    // todo: add useContexts for faster page navigation and reduce data required to fetch
 
     useEffect(() => {
         if (user == null)

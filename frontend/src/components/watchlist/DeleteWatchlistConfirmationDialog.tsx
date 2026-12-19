@@ -5,24 +5,48 @@ import removeNullType from "../../features/generic/utils/removeNullType";
 import UserContext from "../../features/auth/contexts/UserContext";
 import type { LoadingErrorState } from "../../types/LoadingErrorState";
 import handleRemoveWatchlist from "../../features/watchlist/handlers/handleRemoveWatchlist";
-import type { WatchListMovie, WatchlistSeries } from "../../types/watchlist/Watchlist";
-
-type Id = Pick<WatchListMovie, "movieId"> | Pick<WatchlistSeries, "seriesId">
+import TmdbDetailsContext from "../../features/tmdb/contexts/TmdbDetailsContext";
 
 interface Props {
     ref: React.RefObject<HTMLDialogElement | null>
     parentRef?: React.RefObject<HTMLDialogElement | null>
-    id: Id,
-    setWatchlist: React.Dispatch<React.SetStateAction<WatchListMovie | WatchlistSeries | null>>
 }
 
-export default function DeleteWatchlistConfirmationDialog({ref, id, parentRef, setWatchlist}: Props) {
+export default function DeleteWatchlistConfirmationDialog({ref, parentRef}: Props) {
+    const [media, setMedia] = removeNullType(useContext(TmdbDetailsContext))
+    if (media === null)
+        throw new Error("media from tmdbDetailsContext is null")
+    if (media.watchlist === null)
+        throw new Error("watchlist not found")
     const [isChecked, setIsChecked] = useState(false)
     const [buttonState, setButtonState] = useState<LoadingErrorState>({
         loading: false,
         error: null
     })
     const {user, setUser} = removeNullType(useContext(UserContext));
+
+    async function handleSubmit() {
+        if (user === null)
+            throw new Error("not logged in")
+        if (media === null)
+            throw new Error("media from tmdbDetailsContext is null")
+        if (media.watchlist === null)
+            throw new Error("watchlist not found")
+        setButtonState({loading: true, error: null})
+        const error = await handleRemoveWatchlist(
+            "seriesId" in media.watchlist ? {seriesId: media.watchlist.seriesId} : {movieId: media.watchlist.movieId}, 
+            user, 
+            setUser
+        )
+        if (error)
+            setButtonState({loading: false, error: error})
+        else {
+            setButtonState({loading: false, error: null})
+            setMedia({...media, watchlist: null})
+            ref.current?.close()
+            parentRef?.current?.close()
+        }
+    }
 
     useEffect(() => {
         function setCheckedToFalse() { setIsChecked(false); }
@@ -62,20 +86,7 @@ export default function DeleteWatchlistConfirmationDialog({ref, id, parentRef, s
                         className="negativeActionBtn" 
                         type="button"
                         disabled={!isChecked || buttonState.loading}
-                        onClick={async () => {
-                            if (user === null)
-                                throw new Error("not logged in")
-                            setButtonState({loading: true, error: null})
-                            const error = await handleRemoveWatchlist(id, user, setUser)
-                            if (error)
-                                setButtonState({loading: false, error: error})
-                            else {
-                                setButtonState({loading: false, error: null})
-                                setWatchlist(null)
-                                ref.current?.close()
-                                parentRef?.current?.close()
-                            }
-                        }}
+                        onClick={handleSubmit}
                     >
                         Yes
                     </button>

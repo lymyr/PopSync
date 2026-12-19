@@ -2,7 +2,7 @@ import type { WatchlistCommons, WatchListMovie, WatchlistSeries } from "../../..
 import type { User } from "../../auth/contexts/UserContext";
 import authFetch from "../../auth/utils/authFetch";
 
-type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated"> & {id: number}
+type Payload = Omit<WatchlistCommons, "dateAdded" | "dateUpdated" | "userId"> & {id: number}
 type Id = {movieId: number} | {seriesId: number}
 interface Error {error: string}
 
