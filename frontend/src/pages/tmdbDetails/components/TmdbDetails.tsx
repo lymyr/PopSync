@@ -32,7 +32,7 @@ export default function TmdbDetails() {
                         {
                             media.posterPath &&
                                 <img
-                                    className={styles.poster}
+                                    className="poster"
                                     alt={`poster`}
                                     // todo: add adaptive image
                                     src={`https://image.tmdb.org/t/p/w780${media.posterPath}`}
